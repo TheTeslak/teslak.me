@@ -6,10 +6,11 @@
  * - UI-message fallback and article-content fallback are independent.
  * - Matching article slugs across locale folders identify translations.
  * - Missing translations use route aliases while keeping the requested URL locale.
- * - Only `/` and `/index.html` negotiate a locale from the cookie or Accept-Language.
+ * - Neutral entry routes negotiate a locale from the cookie or Accept-Language.
  *
  * Related implementation:
  * - `negotiation.ts`: initial locale selection
+ * - `redirects.ts`: neutral entry routes and redirect responses
  * - `../logics/i18n-path.ts`: locale-aware paths
  * - `../../build/article.ts`: article translation and fallback selection
  * - `../../vite.config.ts`: public article routes and fallback aliases

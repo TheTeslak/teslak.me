@@ -4,6 +4,7 @@ import process from 'node:process'
 import fg from 'fast-glob'
 import fs from 'fs-extra'
 import matter from 'gray-matter'
+import { unstable_readConfig } from 'wrangler'
 import {
   getArticleFallbackSource,
   getArticleInfo,
@@ -20,9 +21,11 @@ import {
   supportedLocales,
 } from '../src/locales/config'
 import { getPreferredLocale, negotiateLocale } from '../src/locales/negotiation'
+import { localeRedirects } from '../src/locales/redirects'
 import { getArticlePath, getArticleSearchPath } from '../src/logics/article-path'
 import { getFindPath } from '../src/logics/find-path'
 import { isPostIndexable, isPostRoutable } from '../src/logics/post-visibility'
+import worker from '../worker/index'
 
 // These pages define the localized site shell, so silently falling back would hide incomplete locales.
 const requiredPages = [
@@ -181,9 +184,22 @@ async function run() {
 
   const edgePaths = new Set(localeRedirectConfig.path)
   if (!edgePaths.has('/') || !edgePaths.has('/index.html'))
-    failures.push('Netlify locale redirect must cover both "/" and "/index.html".')
+    failures.push('Locale redirects must cover both "/" and "/index.html".')
   if (await fs.pathExists('middleware.ts'))
-    failures.push('Locale negotiation must use Netlify Edge instead of root middleware.ts.')
+    failures.push('Locale negotiation belongs in the configured edge handlers.')
+
+  const workerPaths = unstable_readConfig({ config: 'wrangler.jsonc' }).assets?.run_worker_first
+  if (!Array.isArray(workerPaths) || workerPaths.length !== edgePaths.size
+    || difference(edgePaths, new Set(workerPaths)).length) {
+    failures.push('wrangler.jsonc: run_worker_first must match the locale redirect paths.')
+  }
+
+  const staticRedirects = await fs.readFile('_redirects', 'utf-8')
+  for (const line of staticRedirects.split('\n')) {
+    const [source] = line.trim().split(/\s+/)
+    if (localeRedirects.has(source))
+      failures.push(`_redirects: "${source}" is already handled by locale negotiation.`)
+  }
 
   const edgeCases = [
     {
@@ -198,22 +214,63 @@ async function run() {
       acceptLanguage: 'fr-CA,fr;q=0.9',
       expected: 'https://example.com/fr?ref=test',
     },
-  ] as const
+    {
+      url: 'https://example.com/finds/?ref=test&ref=again',
+      cookie: 'de',
+      acceptLanguage: 'ru',
+      expected: 'https://example.com/de/finds?ref=test&ref=again',
+    },
+    {
+      url: 'https://example.com/finds/nobel-prize',
+      cookie: '%',
+      acceptLanguage: 'ru-RU',
+      expected: 'https://example.com/ru/finds/nobel-prize',
+    },
+    {
+      url: 'https://example.com/blog/',
+      method: 'HEAD',
+      expected: 'https://example.com/en/articles',
+    },
+  ] satisfies Array<{
+    url: string
+    cookie?: string
+    acceptLanguage?: string
+    method?: string
+    expected: string
+  }>
 
+  const assetResponse = new Response(null, { status: 404 })
+  const env = { ASSETS: { fetch: async () => assetResponse } }
   for (const testCase of edgeCases) {
-    const request = new Request(testCase.url, {
-      headers: { 'accept-language': testCase.acceptLanguage },
-    })
-    const response = localeRedirect(request, {
-      cookies: { get: () => testCase.cookie },
-    })
-    if (response.status !== 307 || response.headers.get('location') !== testCase.expected) {
-      failures.push(
-        `Netlify locale redirect: "${testCase.url}" resolved to `
-        + `"${response.headers.get('location')}" (${response.status}), `
-        + `expected "${testCase.expected}" (307).`,
-      )
+    const headers = new Headers()
+    if (testCase.acceptLanguage)
+      headers.set('Accept-Language', testCase.acceptLanguage)
+    if (testCase.cookie)
+      headers.set('Cookie', `site-locale=${testCase.cookie}`)
+
+    const request = new Request(testCase.url, { headers, method: testCase.method })
+    const responses = {
+      Cloudflare: await worker.fetch(request, env),
+      Netlify: localeRedirect(request),
     }
+    for (const [platform, response] of Object.entries(responses)) {
+      if (response?.status !== 307 || response.headers.get('Location') !== testCase.expected
+        || response.headers.get('Cache-Control') !== 'private, no-store'
+        || response.headers.get('Vary') !== 'Accept-Language, Cookie') {
+        failures.push(`${platform}: expected an uncached 307 from "${testCase.url}" to "${testCase.expected}".`)
+      }
+    }
+  }
+
+  for (const [path, method] of [
+    ['/ru/finds', 'GET'],
+    ['/finds/missing', 'GET'],
+    ['/rss', 'GET'],
+    ['/finds', 'POST'],
+  ]) {
+    const request = new Request(`https://example.com${path}`, { method })
+    if (await worker.fetch(request, env) !== assetResponse || localeRedirect(request) !== undefined)
+      failures.push(`Locale redirects must pass through ${method} "${path}".`)
   }
 
   const defaultFluentPath = resolve(`src/locales/${defaultLocale}.ftl`)

@@ -1,5 +1,5 @@
 /**
- * Locale negotiation is only for neutral entry routes (`/` and `/index.html`).
+ * Locale negotiation is only for neutral entry routes.
  * Explicit locale URLs stay stable; cookie choice outranks the browser hint.
  */
 import type { SupportedLocale } from './config.ts'

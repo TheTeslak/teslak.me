@@ -9,7 +9,29 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/",
-      "/index.html"
+      "/index.html",
+      "/articles",
+      "/articles/",
+      "/blog",
+      "/blog/",
+      "/colophon",
+      "/colophon/",
+      "/finds",
+      "/finds/",
+      "/finds/nobel-prize",
+      "/finds/nobel-prize/",
+      "/notes",
+      "/notes/",
+      "/now",
+      "/now/",
+      "/photos",
+      "/photos/",
+      "/posts",
+      "/posts/",
+      "/projects",
+      "/projects/",
+      "/who-is-teslak",
+      "/who-is-teslak/"
     ]
   }
 }

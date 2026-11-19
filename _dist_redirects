@@ -19,21 +19,6 @@
 /fr/rss /feed-fr.xml 301
 /fr/feed /feed-fr.xml 301
 
-/articles /en/articles 301
-/blog /en/articles 301
-/posts /en/articles 301
-
-/notes /en/notes 301
-/now /en/now 301
-/projects /en/projects 301
-/photos /en/photos 301
-/demos /en/demos 301
-/streams /en/streams 301
-/podcasts /en/podcasts 301
-/media /en/media 301
-/bookmarks /en/bookmarks 301
-/use /en/use 301
-
 /github https://github.com/theteslak 301
 /gh https://github.com/theteslak 301
 /x https://x.com/theteslak 301

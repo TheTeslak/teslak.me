@@ -17,7 +17,6 @@ export function setLocaleCookie(locale: SupportedLocale) {
   if (typeof document === 'undefined')
     return
 
-  // The preference must reach Netlify Edge; localStorage cannot affect the initial request.
   const secure = window.location.protocol === 'https:' ? '; Secure' : ''
   document.cookie = `${LOCALE_COOKIE_NAME}=${locale}; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax${secure}`
 }

@@ -3,7 +3,7 @@ command = "pnpm build"
 publish = "dist"
 
 [build.environment]
-NODE_VERSION = "24"
+NODE_VERSION = "26"
 
 [[redirects]]
 from = "https://www.teslak.me/*"

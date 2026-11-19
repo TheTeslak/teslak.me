@@ -7,6 +7,7 @@ import sharp from 'sharp'
 import { getArticleInfo } from '../build/article'
 import { contentSourceDirectory } from '../build/constants'
 import { isSupportedLanguageTag, isSupportedLocale, supportedLocales } from '../src/locales/config'
+import { localeRedirects } from '../src/locales/redirects'
 import { getArticlePath } from '../src/logics/article-path'
 import { isPostRoutable } from '../src/logics/post-visibility'
 import { siteOrigin } from '../src/logics/site'
@@ -132,6 +133,14 @@ async function run() {
   const expectedFallbackPages = await getExpectedFallbackPages()
   const generatedPages = new Set(htmlFiles.map(pageName))
   const foundFallbackPages = new Set<string>()
+
+  for (const suffix of new Set(localeRedirects.values())) {
+    for (const locale of supportedLocales) {
+      const target = `/${locale}${suffix}`
+      if (!generatedPages.has(htmlPageForUrl(target)))
+        failures.push(`Locale redirects: "${target}" has no generated HTML page.`)
+    }
+  }
 
   for (const file of htmlFiles) {
     const page = pageName(file)
