@@ -8,6 +8,13 @@ export interface FindItem {
 
 export const finds: FindItem[] = [
   {
+    id: 'ai-supply-chain-canaries',
+    url: 'https://www.dragos.com/blog/ai-supply-chain-security-canary-tokens',
+    title: 'Three breaches, endless leaks: Your AI supply chain needs canaries',
+    desc: 'Planted AWS keys and URLs exposed attacker activity, unauthorized reseller logging, and ignored Zero Data Retention settings',
+    date: '2026-11-20',
+  },
+  {
     id: 'yale-little-histories',
     url: 'https://yalebooks.co.uk/little-histories/',
     title: 'Yale Little Histories',
@@ -25,7 +32,7 @@ export const finds: FindItem[] = [
     id: 'penguin-great-ideas',
     url: 'https://www.penguin.co.uk/series/PEN02/penguin-great-ideas',
     title: 'Penguin Great Ideas',
-    desc: 'Selected writings by influential philosophers, essayists, and political thinkers',
+    desc: 'Original writings by influential philosophers, writers, and political thinkers (though some are best skipped)',
     date: '2026-11-11',
   },
   {
