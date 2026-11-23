@@ -8,6 +8,13 @@ export interface FindItem {
 
 export const finds: FindItem[] = [
   {
+    id: 'geoguessr',
+    url: 'https://www.geoguessr.com/',
+    title: 'GeoGuessr',
+    desc: 'Guess your location from random Google Street View panoramas',
+    date: '2026-11-23',
+  },
+  {
     id: 'ai-supply-chain-canaries',
     url: 'https://www.dragos.com/blog/ai-supply-chain-security-canary-tokens',
     title: 'Three breaches, endless leaks: Your AI supply chain needs canaries',
@@ -268,6 +275,12 @@ export const finds: FindItem[] = [
     url: 'https://taubaauerbach.com/view.php?id=286&alt=2945',
     title: 'RGB Colorspace Atlas — Tauba Auerbach',
     desc: 'Three cube-shaped books that turn the digital color spectrum into tangible, page-by-page gradients',
+  },
+  {
+    id: 'wolfram',
+    url: 'https://www.wolfram.com/',
+    title: 'Wolfram',
+    desc: 'Tools for symbolic computation, mathematical modeling, data analysis, and scientific programming',
   },
   {
     id: 'internet-archive',
