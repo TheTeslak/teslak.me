@@ -1,10 +1,10 @@
 {
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
-    "node": ">=26.13.1 <27",
-    "pnpm": "12.15.0"
+    "node": ">=26.14.0 <27",
+    "pnpm": "12.26.0"
   },
   "scripts": {
     "build": "pnpm photos && pnpm check:photos && pnpm lint:md && pnpm check:i18n && tsx ./scripts/search-index.ts && cross-env NODE_OPTIONS=--localstorage-file=.localstorage NODE_ENV=production vite-ssg build && tsx ./scripts/copy-fonts.ts && tsx ./scripts/rss.ts && tsx scripts/redirects.ts && cp _dist_redirects dist/_redirects && pnpm check:seo",
