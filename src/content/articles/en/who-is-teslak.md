@@ -81,8 +81,6 @@ According to the Russian [Wikipedia](https://ru.wikipedia.org/wiki/%D0%9C%D0%BE
 
 Lightning and electricity naturally point to Nikola Tesla
 
-<LightningGlow />
-
 [Not that I’m a fan of Nikola himself: he was peculiar, prone to wild claims, and slightly mad. Even less of a fan of Tesla Inc., though the cars are nice]{.muted}
 
 Now Teslak is my handle everywhere

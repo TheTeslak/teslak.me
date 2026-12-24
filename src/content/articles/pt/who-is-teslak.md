@@ -81,8 +81,6 @@ Segundo a [Wikipédia](https://ru.wikipedia.org/wiki/%D0%9C%D0%BE%D0%BB%D0%BD%D
 
 Raios e eletricidade são associados a Nikola Tesla
 
-<LightningGlow />
-
 [Não que eu seja fã de Nikola: ele era peculiar, especulativo e um pouco excêntrico. Muito menos sou fã da Tesla Inc., embora os carros deles sejam bons]{.muted}
 
 Agora uso Teslak como apelido em todos os lugares

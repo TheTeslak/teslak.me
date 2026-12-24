@@ -81,8 +81,6 @@ Laut [Wikipedia](https://ru.wikipedia.org/wiki/%D0%9C%D0%BE%D0%BB%D0%BD%D0%B8%D1
 
 Blitze und Elektrizität werden mit Nikola Tesla assoziiert
 
-<LightningGlow />
-
 [Nicht dass ich ein Fan von Nikola wäre: Er war eigenartig, spekulativ und ein wenig verrückt. Erst recht bin ich kein Fan von Tesla Inc., obwohl die Autos gut sind]{.muted}
 
 Jetzt heiße ich überall Teslak

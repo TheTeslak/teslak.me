@@ -81,8 +81,6 @@ Selon [Wikipédia](https://ru.wikipedia.org/wiki/%D0%9C%D0%BE%D0%BB%D0%BD%D0%B8%
 
 La foudre et l’électricité sont associées à Nikola Tesla
 
-<LightningGlow />
-
 [Non pas que je sois fan de Nikola : il était particulier, spéculatif et un brin dérangé. Encore moins de Tesla Inc., même si leurs voitures ne sont pas mal]{.muted}
 
 Désormais, j’utilise le pseudo Teslak partout
