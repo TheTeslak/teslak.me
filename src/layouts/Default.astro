@@ -1,7 +1,7 @@
 ---
 /**
  * The page shell every route renders into: `<html lang>`, head essentials
- * (charset, viewport, font preloads, the theme bootstrap), the header,
+ * (charset, viewport, font preloads, the page bootstrap), the header,
  * `<main>`, the footer, the overlay slot and the site-wide scripts. What the
  * page says about itself in `<head>` is Seo.astro.
  */
@@ -13,7 +13,7 @@ import PhotoViewer from '~/components/PhotoViewer.astro'
 import Seo from '~/components/Seo.astro'
 import fontFaces from '~/data/fonts.json'
 import { getLanguageTag, makeT } from '~/utils/i18n'
-import { THEME_BOOTSTRAP } from '~/utils/inline-sources'
+import { PAGE_BOOTSTRAP } from '~/utils/inline-sources'
 import { getLocaleFromPath } from '~/utils/locale-paths'
 // Site-wide sheets. The reset, the layer order and UnoCSS come first from
 // src/styles/global.ts; Markdown styles from content.ts on the pages that
@@ -115,9 +115,9 @@ const resolvedBodyClass = `${defaultBodyClass} ${bodyClass}`.trim()
       meta={meta}
     />
 
-    {/* Applies the persisted theme before first paint. Its text lives in
+    {/* Sets the theme and entrance animations before first paint. Its text lives in
          src/utils/inline-sources.ts, where the CSP hash is taken from. */}
-    <script is:inline set:html={THEME_BOOTSTRAP}></script>
+    <script is:inline set:html={PAGE_BOOTSTRAP}></script>
   </head>
   <body class={resolvedBodyClass}>
     <a href="#main-content" class="skip-link">

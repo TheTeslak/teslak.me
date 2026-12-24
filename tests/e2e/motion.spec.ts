@@ -3,6 +3,22 @@ import { expect, fixtureArticle, test, visit } from './fixtures.ts'
 test.describe('pointer motion', { tag: '@desktop' }, () => {
   test.use({ reducedMotion: 'no-preference' })
 
+  test('opening lines animate on arrival and reload, but stay visible between pages', async ({
+    page,
+  }) => {
+    const opening = page.locator('.slide-enter-content > :first-child')
+    await visit(page, '/en/now')
+    await expect(opening).toHaveCSS('animation-name', 'slide-enter')
+
+    await page.locator('[data-logo-link]').click()
+    await page.waitForURL('**/en')
+    await expect(opening).toHaveCSS('animation-name', 'none')
+    await expect(opening).toHaveCSS('opacity', '1')
+
+    await page.reload()
+    await expect(opening).toHaveCSS('animation-name', 'slide-enter')
+  })
+
   test('article cards transition the entire surface in both directions', async ({
     page,
     fixturesURL,

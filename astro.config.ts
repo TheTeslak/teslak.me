@@ -17,8 +17,8 @@ import { defaultLocale, LOCALE_COOKIE_NAME, supportedLocales } from './src/local
 import {
   DISABLE_TRANSITIONS_CSS,
   localeRedirectScript,
+  PAGE_BOOTSTRAP,
   photoswipeStyleText,
-  THEME_BOOTSTRAP,
 } from './src/utils/inline-sources.ts'
 import {
   markdownProcessorOptions,
@@ -89,7 +89,7 @@ export default defineConfig({
         // Pagefind is WebAssembly. Its worker has a policy of its own, but where
         // the worker cannot start it runs in the page.
         resources: ["'self'", "'wasm-unsafe-eval'"],
-        hashes: [cspHash(THEME_BOOTSTRAP), cspHash(localeRedirect)],
+        hashes: [cspHash(PAGE_BOOTSTRAP), cspHash(localeRedirect)],
       },
       styleDirective: {
         // Shiki writes `style="--shiki-light:…"` per token and the markup has

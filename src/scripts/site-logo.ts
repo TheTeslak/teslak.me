@@ -18,18 +18,6 @@
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 let drawnThisLoad = false
 
-/** A reload or an arrival from elsewhere, not a step between this site's pages. */
-function isNewVisit() {
-  const navigation = performance.getEntriesByType('navigation')[0] as
-    PerformanceNavigationTiming | undefined
-  if (navigation?.type === 'reload') return true
-  try {
-    return new URL(document.referrer).origin !== location.origin
-  } catch {
-    return true
-  }
-}
-
 export class SiteLogo extends HTMLElement {
   private animation?: Animation
   private onMotionChange = () => {
@@ -40,7 +28,7 @@ export class SiteLogo extends HTMLElement {
     reducedMotion.addEventListener('change', this.onMotionChange)
     if (drawnThisLoad) return
     drawnThisLoad = true
-    if (isNewVisit()) this.replay()
+    if (!document.documentElement.hasAttribute('data-internal-navigation')) this.replay()
   }
 
   disconnectedCallback() {

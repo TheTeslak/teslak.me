@@ -12,8 +12,15 @@
  * Imported by browser code (`theme.ts`), so: strings only, no Node APIs.
  */
 
-/** Storage key and modes are `src/scripts/theme.ts`'s; keep them in sync. */
-export const THEME_BOOTSTRAP = `;(function () {
+/**
+ * Decide before paint, even if the browser skips the cross-document transition.
+ * Keep the storage key and modes in sync with src/scripts/theme.ts.
+ */
+export const PAGE_BOOTSTRAP = `;(function () {
+  const nav = performance.getEntriesByType('navigation')[0]
+  if (nav?.type !== 'reload' && (nav?.type === 'back_forward' || document.referrer.startsWith(location.origin + '/')))
+    document.documentElement.setAttribute('data-internal-navigation', '')
+
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
   let setting = 'auto'
   try {

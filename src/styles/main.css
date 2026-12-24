@@ -164,20 +164,22 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    /* Only the opening lines of short pages get a stagger. Article text is
+    /* Only stagger the opening lines on arrival or reload. Article text is
        immediately readable. Cap list delays even when a list spans years. */
-    html:not(.no-sliding) [slide-enter],
-    html:not(.no-sliding) .slide-enter,
-    html:not(.no-sliding) .slide-enter-content > :nth-child(-n + 3):not(:has(.table-of-contents)) {
+    html:not([data-internal-navigation]) [slide-enter],
+    html:not([data-internal-navigation]) .slide-enter,
+    html:not([data-internal-navigation])
+      .slide-enter-content
+      > :nth-child(-n + 3):not(:has(.table-of-contents)) {
       --enter-stage: 0;
       animation: slide-enter 250ms var(--ease-out) backwards;
       animation-delay: clamp(0ms, calc(var(--enter-stage) * var(--enter-step, 60ms)), 120ms);
     }
 
-    html:not(.no-sliding) .slide-enter-content > :nth-child(2) {
+    html:not([data-internal-navigation]) .slide-enter-content > :nth-child(2) {
       --enter-stage: 1;
     }
-    html:not(.no-sliding) .slide-enter-content > :nth-child(3) {
+    html:not([data-internal-navigation]) .slide-enter-content > :nth-child(3) {
       --enter-stage: 2;
     }
   }
@@ -203,6 +205,23 @@
     .art-enter {
       animation: none;
     }
+  }
+
+  /* Keep the header at its destination position, even from a scrolled page.
+     Crossfade the rest as viewport snapshots so long articles never stretch. */
+  html:active-view-transition:not([data-theme-transition]) [data-site-header] {
+    view-transition-name: site-header;
+  }
+  html::view-transition-group(site-header),
+  html::view-transition-new(site-header) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html::view-transition-old(site-header) {
+    display: none;
+  }
+  html:not([data-theme-transition])::view-transition-group(root) {
+    animation-duration: 140ms;
   }
 
   /* Theme transition only (src/scripts/theme.ts sets the attribute for its

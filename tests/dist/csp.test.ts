@@ -15,14 +15,14 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { describe, test } from 'node:test'
 import { defaultLocale, LOCALE_COOKIE_NAME, supportedLocales } from '../../src/locales/config.ts'
-import { localeRedirectScript, THEME_BOOTSTRAP } from '../../src/utils/inline-sources.ts'
+import { localeRedirectScript, PAGE_BOOTSTRAP } from '../../src/utils/inline-sources.ts'
 import { attr, htmlPages, page, read, selectAll, toString, violations } from './load.ts'
 
 const sha256 = (text: string) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`
 
 /** The two classic inline scripts written by hand; everything else is Astro's. */
 const HAND_WRITTEN = new Map([
-  [THEME_BOOTSTRAP, 'theme bootstrap'],
+  [PAGE_BOOTSTRAP, 'page bootstrap'],
   [localeRedirectScript(supportedLocales, defaultLocale, LOCALE_COOKIE_NAME), 'locale redirect'],
 ])
 
@@ -80,7 +80,7 @@ describe('content security policy', () => {
     v.assertNone()
   })
 
-  test('no inline script other than the theme bootstrap, JSON-LD and hashed Astro scripts', () => {
+  test('no inline script other than the page bootstrap, JSON-LD and hashed Astro scripts', () => {
     const v = violations()
     for (const path of htmlPages) {
       const scriptSrc = policyOf(path).policy.get('script-src') ?? []

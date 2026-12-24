@@ -1,7 +1,7 @@
 /* Theme state and the single owner of theme View Transitions.
 
    Storage: key `vueuse-color-scheme`, values `light | dark | auto` — keep the
-   pre-paint bootstrap (`THEME_BOOTSTRAP` in `src/utils/inline-sources.ts`)
+   pre-paint bootstrap (`PAGE_BOOTSTRAP` in `src/utils/inline-sources.ts`)
    in sync with both. A manual toggle writes `light` or `dark`, never `auto`,
    even when the choice matches the system: stored as `auto`, a later OS switch
    would silently flip a manual choice.
