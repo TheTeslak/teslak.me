@@ -1,12 +1,10 @@
-# Check pull requests, manual runs and pushes to astro. A push that passes
-# everything moves the `release` branch to that commit, and Cloudflare Workers
-# Builds deploys from `release` (README "Deploy"). Nothing here runs Wrangler,
-# or every push would be published twice.
+# Check pull requests, manual runs and pushes to main.
+# After a successful push build, advance the release branch for Cloudflare.
 name: ci
 
 on:
   push:
-    branches: [astro]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -77,14 +75,14 @@ jobs:
 
   release:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/astro'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
       # Through the API, so no checkout. Never forced: if `release` holds a
-      # commit `astro` does not, the job fails instead of dropping it.
+      # commit `main` does not, the job fails instead of dropping it.
       - name: Move release to the tested commit
         env:
           GH_TOKEN: ${{ github.token }}
