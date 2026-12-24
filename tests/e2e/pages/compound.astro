@@ -1,0 +1,17 @@
+---
+/** `/__fixtures__/compound`: a list with a compound article among ordinary ones. */
+import ListPosts from '~/components/ListPosts.astro'
+import SearchSubNav from '~/components/SearchSubNav.astro'
+import { getContent } from '~/content-model/from-astro'
+import Default from '~/layouts/Default.astro'
+
+const locale = 'ru'
+const { site } = await getContent()
+const posts = [...site.listFor(locale, 'blog'), ...site.listFor(locale, 'note')]
+---
+
+<Default locale={locale} title="Статьи">
+  <SearchSubNav locale={locale}>
+    <ListPosts posts={posts} locale={locale} />
+  </SearchSubNav>
+</Default>

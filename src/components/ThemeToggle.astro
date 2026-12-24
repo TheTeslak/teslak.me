@@ -1,0 +1,29 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+import { makeT } from '~/utils/i18n'
+
+interface Props {
+  locale: SupportedLocale
+  class?: string
+}
+const { locale, class: className } = Astro.props
+const t = makeT(locale)
+---
+
+{/* aria-pressed is synced to the theme by src/scripts/theme.ts, which also
+    owns the click (one delegated listener) and the circular transition.
+    The label names the state ("Dark theme"); the title keeps the action. */}
+<button
+  type="button"
+  class:list={['theme-toggle select-none', className]}
+  data-theme-toggle
+  title={t('action-toggle-theme')}
+  aria-label={t('action-dark-theme')}
+  aria-pressed="false"
+>
+  <span class="i-ri-sun-fill dark:i-ri-moon-fill" aria-hidden="true"></span>
+</button>
+
+<script>
+  import '~/scripts/theme'
+</script>

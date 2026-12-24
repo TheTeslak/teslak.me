@@ -1,0 +1,28 @@
+---
+/**
+ * Internal find pages at `/{locale}/finds/{slug}`.
+ *
+ * Three segments, so it does not collide with `[locale]/[slug].astro`, and
+ * `finds` is a reserved article slug (src/content-model/paths.ts). The body is the shared article
+ * render; only the routing is this file's own (the record says it is a find).
+ */
+import type { InferGetStaticPropsType } from 'astro'
+import { getContent } from '~/content-model/from-astro'
+import ArticlePage from '~/layouts/ArticlePage.astro'
+
+export async function getStaticPaths() {
+  const { site } = await getContent()
+  // Finds are written only in English, so every other locale reaches them
+  // through the same alias mechanism articles use.
+  return site
+    .routes('finds')
+    .map((route) => ({ params: { locale: route.locale, slug: route.slug }, props: route }))
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>
+
+const route = Astro.props
+const { entryFor } = await getContent()
+---
+
+<ArticlePage entry={entryFor(route.record)} route={route} />

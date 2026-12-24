@@ -1,0 +1,218 @@
+---
+/**
+ * The mobile table of contents: a dialog in a `.modal-layer`, rendered into
+ * the layout's `overlays` slot so it sits outside `<main>` — the modal stack
+ * makes every sibling of the layer inert, and that is what isolates the page
+ * from the sheet. `scroll-progress-toc.ts` opens and closes it; the
+ * stack (`modal-stack.ts`) owns Escape, focus and the scroll lock.
+ */
+interface Heading {
+  depth: number
+  slug: string
+  text: string
+  /** Its address, for a part that has not been joined to the page yet. */
+  href?: string
+}
+interface Props {
+  headings: Heading[]
+  title: string
+  duration?: string
+  closeLabel: string
+}
+
+const { headings, title, duration, closeLabel } = Astro.props
+const items = headings.filter((heading) => heading.depth === 2 || heading.depth === 3)
+---
+
+<div class="modal-layer modal-fade" data-modal-layer data-mobile-toc-layer hidden>
+  <div class="mobile-toc-backdrop" data-mobile-toc-backdrop></div>
+  <div
+    id="mobile-toc-sheet"
+    class="mobile-toc-sheet"
+    data-mobile-toc-sheet
+    role="dialog"
+    aria-modal="true"
+    aria-label={title}
+    tabindex="-1"
+  >
+    <div class="mobile-toc-sheet-header">
+      <div class="mobile-toc-sheet-title">{title}</div>
+      <button
+        type="button"
+        class="mobile-toc-sheet-close"
+        data-mobile-toc-close
+        title={closeLabel}
+        aria-label={closeLabel}
+      >
+        <span class="i-ri-close-line text-xl" aria-hidden="true"></span>
+      </button>
+    </div>
+    {duration && <div class="mobile-toc-sheet-duration">{duration}</div>}
+    <div class="mobile-toc-sheet-list">
+      {items.map((heading) => (
+        <button
+          type="button"
+          class:list={['mobile-toc-sheet-item', heading.depth === 3 && 'is-h3']}
+          data-toc-id={heading.slug}
+          data-toc-href={heading.href}
+          aria-label={heading.text}
+        >
+          {heading.text}
+        </button>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .mobile-toc-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal-backdrop, 400);
+    background: rgba(0, 0, 0, 0.4);
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.dark .mobile-toc-backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+  .mobile-toc-sheet {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: var(--z-modal-sheet, 401);
+    max-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.1);
+  }
+  html.dark .mobile-toc-sheet {
+    background: rgba(20, 20, 20, 0.96);
+    box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.4);
+  }
+  .mobile-toc-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem 0;
+    flex-shrink: 0;
+  }
+  .mobile-toc-sheet-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: calc(100% - 3.5rem);
+  }
+  html.dark .mobile-toc-sheet-title {
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .mobile-toc-sheet-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 9999px;
+    background: rgba(0, 0, 0, 0.06);
+    color: rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--hover-out) ease;
+  }
+  html.dark .mobile-toc-sheet-close {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.4);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mobile-toc-sheet-close:hover {
+      background: rgba(0, 0, 0, 0.12);
+      transition-duration: var(--hover-in);
+    }
+    html.dark .mobile-toc-sheet-close:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  }
+  .mobile-toc-sheet-close:active {
+    background: rgba(0, 0, 0, 0.12);
+    transition-duration: var(--press);
+  }
+  html.dark .mobile-toc-sheet-close:active {
+    background: rgba(255, 255, 255, 0.15);
+  }
+  .mobile-toc-sheet-duration {
+    font-size: 0.78rem;
+    color: rgba(120, 120, 120, 0.55);
+    padding: 0.2rem 1.25rem 0;
+    flex-shrink: 0;
+  }
+  html.dark .mobile-toc-sheet-duration {
+    color: rgba(160, 160, 160, 0.45);
+  }
+  .mobile-toc-sheet-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.75rem 1rem 1rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .mobile-toc-sheet-list::-webkit-scrollbar {
+    display: none;
+  }
+  .mobile-toc-sheet-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: rgba(0, 0, 0, 0.55);
+    font: inherit;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.dark .mobile-toc-sheet-item {
+    color: rgba(255, 255, 255, 0.5);
+  }
+  .mobile-toc-sheet-item.is-h3 {
+    padding-left: 1.75rem;
+    font-size: 0.87rem;
+  }
+  .mobile-toc-sheet-item.is-active {
+    color: rgba(0, 0, 0, 0.9);
+    font-weight: 500;
+    background: rgba(0, 0, 0, 0.04);
+  }
+  html.dark .mobile-toc-sheet-item.is-active {
+    color: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .mobile-toc-sheet-item:active {
+    background: rgba(0, 0, 0, 0.08);
+  }
+  html.dark .mobile-toc-sheet-item:active {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  @media print {
+    [data-mobile-toc-layer] {
+      display: none !important;
+    }
+  }
+</style>

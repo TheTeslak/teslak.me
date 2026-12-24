@@ -1,0 +1,16 @@
+---
+/**
+ * The not-found page for URLs outside every locale prefix, in English, titled
+ * "Page not found". URLs under a locale get that
+ * locale's own page (`[locale]/404.astro`).
+ */
+import NotFound from '~/components/NotFound.astro'
+import Default from '~/layouts/Default.astro'
+import { defaultLocale, makeT } from '~/utils/i18n'
+
+const t = makeT(defaultLocale)
+---
+
+<Default locale={defaultLocale} title={t('state-page-not-found')} isNotFound={true} noFooter={true}>
+  <NotFound locale={defaultLocale} />
+</Default>

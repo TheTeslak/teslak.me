@@ -1,0 +1,510 @@
+---
+// The list pages' sub-nav: the Notes / Articles / Finds tabs, the "Only {LANG}"
+// toggle and search, whose results stand in for the slotted list. Behaviour in
+// src/scripts/search-sub-nav.ts.
+import type { SearchLabels } from '~/search/labels'
+import type { SupportedLocale } from '~/utils/i18n'
+import { localeConfig, makeT } from '~/utils/i18n'
+
+interface Props {
+  locale: SupportedLocale
+}
+
+const { locale } = Astro.props
+const t = makeT(locale)
+// Every string the controller reads is in `SearchLabels`; it checks them on start-up.
+const labels: SearchLabels = {
+  notes: t('nav-notes'),
+  articles: t('nav-articles'),
+  finds: t('nav-finds'),
+  onlyLanguage: t('filter-only-lang', { lang: locale.toUpperCase() }),
+  searchPlaceholder: t('search-placeholder'),
+  searchClose: t('search-close'),
+  searchLoading: t('search-loading'),
+  searchNoResults: t('search-no-results'),
+  searchError: t('search-error'),
+  durationSuffix: localeConfig[locale].minuteAbbreviation,
+}
+// Built pages report `/en/notes.html`; normalise as Default.astro does so the
+// exact match below works.
+const currentPath = Astro.url.pathname.replace(/\.html$/, '').replace(/(.)\/$/, '$1')
+const showLanguageFilter = !currentPath.includes('/finds')
+// `aria-current="page"` only on the exact route; `is-active` also covers sub-paths.
+const tabs = (['notes', 'articles', 'finds'] as const).map((key) => ({
+  href: `/${locale}/${key}`,
+  label: labels[key],
+  active: currentPath.includes(`/${key}`),
+}))
+---
+
+<div
+  class="prose m-auto"
+  data-search-subnav
+  data-locale={locale}
+  data-labels={JSON.stringify(labels)}
+>
+  <div class="search-subnav prose m-auto mb-8 select-none">
+    <button
+      type="button"
+      class:list={['language-filter', !showLanguageFilter && 'is-unavailable']}
+      data-language-filter
+      aria-pressed="false"
+      disabled={!showLanguageFilter}
+      aria-hidden={showLanguageFilter ? undefined : 'true'}
+      tabindex={showLanguageFilter ? 0 : -1}
+    >
+      <span class="i-carbon-checkbox" data-language-filter-icon aria-hidden="true"></span>
+      {labels.onlyLanguage}
+    </button>
+
+    <div class="search-subnav-row">
+      <div class="subnav-scroll-area scrolled-start" data-tabs-scroll-area data-search-navigation>
+        <div class="subnav-tabs" data-tabs-scroll>
+          {tabs.map((tab) => (
+            <a
+              href={tab.href}
+              class:list={['subnav-tab', tab.active && 'is-active']}
+              aria-current={tab.href === currentPath ? 'page' : undefined}
+            >
+              {tab.label}
+            </a>
+          ))}
+        </div>
+      </div>
+      <button
+        type="button"
+        class="search-trigger"
+        data-search-open
+        title={labels.searchPlaceholder}
+        aria-label={labels.searchPlaceholder}
+      >
+        <span class="i-ri-search-line" aria-hidden="true"></span>
+      </button>
+      <div class="search-input-container" data-search-form hidden>
+        <span class="search-input-icon i-ri-search-line" aria-hidden="true"></span>
+        <input
+          type="search"
+          class="search-input"
+          data-search-input
+          placeholder={labels.searchPlaceholder}
+          aria-label={labels.searchPlaceholder}
+          autocomplete="off"
+        />
+        <button
+          type="button"
+          class="search-close-btn"
+          data-search-close
+          title={labels.searchClose}
+          aria-label={labels.searchClose}
+        >
+          <span class="i-ri-close-line" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-panel prose m-auto" data-search-panel hidden aria-live="polite">
+    <p class="search-status" data-search-status hidden></p>
+    <div class="search-results" data-search-results></div>
+  </div>
+
+  <div data-search-content>
+    <slot />
+  </div>
+</div>
+
+<script>
+  import '~/scripts/search-sub-nav.ts'
+</script>
+
+<style is:global>
+  /* `flex gap1 items-center mb2 text-sm min-h-[44px] op60
+     hover:op100 focus-visible:op100 active:op80 transition-opacity
+     outline-none rounded-sm`. With the outline removed, focus is shown by the
+     opacity lift alone. */
+  .search-subnav .language-filter {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
+    margin-bottom: 0.5rem;
+    border: 0;
+    border-radius: 0.125rem;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    opacity: 0.6;
+    cursor: pointer;
+    transition: opacity var(--hover-out) ease;
+  }
+  @media (max-width: 767px) {
+    .search-subnav .language-filter {
+      gap: 0.5rem;
+    }
+  }
+  /* Hidden while search is open, but `invisible` rather than removed, so the
+     row does not jump; `display: inline-flex` above would otherwise beat
+     `hidden`. */
+  .search-subnav .language-filter[hidden],
+  .search-subnav .language-filter.is-unavailable {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .search-subnav .language-filter:hover {
+      opacity: 1;
+      transition-duration: var(--hover-in);
+    }
+  }
+  .search-subnav .language-filter:focus-visible {
+    transition: none;
+    opacity: 1;
+  }
+  .search-subnav .language-filter:active {
+    transition-duration: var(--press);
+    opacity: 0.8;
+  }
+  .search-subnav-row {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: 2.75rem;
+  }
+  .subnav-scroll-area {
+    flex: 1;
+    min-width: 0;
+  }
+  .subnav-tabs {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: baseline;
+    gap: 1.125rem;
+  }
+  .subnav-tab {
+    white-space: nowrap;
+    border: 0 !important;
+    text-decoration: none !important;
+    /* `text-2xl sm:text-3xl` on the row. */
+    font-size: 1.5rem;
+    line-height: 2rem;
+    opacity: 0.3;
+    transition: opacity var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .subnav-tab:hover {
+      opacity: 0.6;
+      transition-duration: var(--hover-in);
+    }
+  }
+  .subnav-tab:focus-visible {
+    opacity: 0.6;
+    transition: none;
+  }
+  .subnav-tab.is-active {
+    opacity: 1;
+  }
+  @media (min-width: 640px) {
+    .subnav-tab {
+      font-size: 1.875rem;
+      line-height: 2.25rem;
+    }
+  }
+  .search-trigger,
+  .search-close-btn {
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    font-size: 1.25rem;
+    transition:
+      opacity var(--hover-out) ease,
+      background-color var(--hover-out) ease;
+  }
+  /* The trigger rests at .4 and lifts to .7; the close
+     button rests at .45 and goes to 1. Neither scales. */
+  .search-trigger {
+    opacity: 0.4;
+  }
+  .search-close-btn {
+    opacity: 0.45;
+  }
+  /* `display: inline-flex` above would otherwise override `hidden`. */
+  .search-trigger[hidden] {
+    display: none;
+  }
+  .search-trigger:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .search-trigger:hover {
+      transition-duration: var(--hover-in);
+      opacity: 0.7;
+    }
+    .search-close-btn:hover {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+      background: var(--pill-bg);
+    }
+  }
+  /* The menu button's fill, for the keyboard too: a ring would double the
+     field's border. The transparent outline shows in forced colours. */
+  .search-close-btn:focus-visible {
+    transition: none;
+    opacity: 1;
+    background: var(--pill-bg);
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+  /* Grows out of the row it replaces by the same 4px on every side (padding and
+     border, taken back by the margin): the close button lands exactly where the
+     search button was, and nothing below moves. */
+  .search-input-container {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 0;
+    width: calc(100% + 8px);
+    margin: -4px;
+    padding: 3px;
+    border: 1px solid #7d7d7d73;
+    border-radius: var(--radius-control);
+    font-size: 1.1rem;
+    transition: border-color 0.2s ease;
+    animation: search-expand 0.25s ease backwards;
+  }
+  /* No native clear button beside the close one. */
+  .search-input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+  .search-input::placeholder {
+    opacity: 0.55;
+  }
+  .search-input-container[hidden] {
+    display: none;
+  }
+  .search-input-container:focus-within {
+    border-color: #7d7d7dbf;
+  }
+  /* A stronger border in dark mode: with the light values the field all but
+     vanishes against a dark background. */
+  html.dark .search-input-container {
+    border-color: rgba(125, 125, 125, 0.6);
+  }
+  html.dark .search-input-container:focus-within {
+    border-color: rgba(125, 125, 125, 0.9);
+  }
+  .search-input-icon {
+    opacity: 0.55;
+    justify-self: center;
+    font-size: 1rem;
+  }
+  .search-input {
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 1.1rem;
+  }
+  .search-panel {
+    width: 100%;
+  }
+  .search-panel[hidden] {
+    display: none;
+  }
+  .search-status {
+    text-align: center;
+    padding: 2rem 0;
+    font-size: 1.1rem;
+    opacity: 0.5;
+  }
+  .search-results {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .search-result-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    /* The bottom gap is the meta row's padding. */
+    padding: 1rem 1.15rem 0;
+    overflow: hidden;
+  }
+  .search-result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .search-result-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .search-result-lang-tag {
+    flex: none;
+    padding: 0.15rem 0.3rem;
+    border-radius: 0.25rem;
+    background: #7d7d7d26;
+    color: #969696;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .search-result-type {
+    text-transform: lowercase;
+  }
+  /* The title's link covers the card; section links sit above it. */
+  .search-result-card a {
+    border: 0;
+    font-weight: inherit;
+  }
+  .search-result-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .search-result-section {
+    position: relative;
+    z-index: 1;
+    align-self: flex-start;
+    font-size: 1rem;
+    text-decoration: underline;
+    text-decoration-color: rgba(125, 125, 125, 0.4);
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .search-result-section:hover {
+      transition-duration: var(--hover-in);
+      text-decoration-color: currentColor;
+    }
+  }
+  .search-result-snippets {
+    display: flex;
+    flex-direction: column;
+  }
+  .search-result-snippet {
+    font-size: 1rem;
+    line-height: 1.55;
+    opacity: 0.9;
+    padding: 0.2rem 0;
+  }
+  .search-result-snippet.is-last {
+    -webkit-mask-image: linear-gradient(to bottom, black 30%, rgba(0, 0, 0, 0.12) 100%);
+    mask-image: linear-gradient(to bottom, black 30%, rgba(0, 0, 0, 0.12) 100%);
+    max-height: 3.5em;
+    overflow: hidden;
+  }
+  .search-snippet-divider {
+    border-top: 1px dashed rgba(125, 125, 125, 0.2);
+    margin: 0.15rem 0;
+  }
+  html.dark .search-snippet-divider {
+    border-color: rgba(125, 125, 125, 0.3);
+  }
+  .search-result-meta {
+    display: flex;
+    gap: 0.35rem;
+    font-size: 0.95rem;
+    padding-bottom: 0.75rem;
+  }
+  .search-result-meta > span {
+    opacity: 0.45;
+  }
+  .search-result-meta > .search-result-type {
+    opacity: 0.4;
+  }
+  .search-result-card mark {
+    background: rgba(30, 30, 30, 0.88);
+    color: #fff;
+    border-radius: 0.15em;
+    padding: 0.05em 0.25em;
+    margin: 0 0.02em;
+  }
+  .search-result-snippet mark {
+    line-height: inherit;
+    font-size: inherit;
+  }
+  html.dark .search-result-card mark {
+    background: #ebebebe6;
+    color: #111;
+  }
+  /* Unrolls from the right without scaling, so the close button stands still. */
+  @keyframes search-expand {
+    from {
+      opacity: 0;
+      clip-path: inset(0 0 0 15% round var(--radius-control));
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 round var(--radius-control));
+    }
+  }
+  @media (max-width: 639px) {
+    .search-subnav-row {
+      gap: 1rem;
+    }
+    .subnav-scroll-area {
+      position: relative;
+    }
+    .subnav-scroll-area::before,
+    .subnav-scroll-area::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      z-index: 2;
+      width: 2.5rem;
+      height: 100%;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 200ms ease;
+    }
+    .subnav-scroll-area::before {
+      left: 0;
+      background: linear-gradient(to right, var(--c-bg), transparent);
+    }
+    .subnav-scroll-area::after {
+      right: 0;
+      background: linear-gradient(to right, transparent, var(--c-bg));
+    }
+    .subnav-scroll-area.scrolled-start::before,
+    .subnav-scroll-area.scrolled-end::after {
+      opacity: 0;
+    }
+    .subnav-tabs {
+      gap: 0.75rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .subnav-tabs::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .search-subnav *,
+    .search-subnav *::before,
+    .search-subnav *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>

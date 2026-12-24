@@ -1,0 +1,30 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+import ListPosts from '~/components/ListPosts.astro'
+import SearchSubNav from '~/components/SearchSubNav.astro'
+import { getContent } from '~/content-model/from-astro'
+import Default from '~/layouts/Default.astro'
+import { supportedLocales } from '~/utils/i18n'
+import { getStaticPage } from '~/utils/static-pages'
+
+export async function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }))
+}
+
+const { locale } = Astro.params as { locale: SupportedLocale }
+const page = await getStaticPage(locale, 'notes')
+// One entry per slug in this locale: the physical translation wins,
+// otherwise the fallback source serving this locale.
+const posts = (await getContent()).site.listFor(locale, 'note')
+---
+
+<Default
+  locale={locale}
+  title={page.data.title}
+  description={page.data.description}
+  art={page.data.art}
+>
+  <SearchSubNav locale={locale}>
+    <ListPosts posts={posts} locale={locale} />
+  </SearchSubNav>
+</Default>

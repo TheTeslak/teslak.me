@@ -1,0 +1,290 @@
+---
+// The desktop TOC rail (>= 1024 px): one dot per h2/h3 on a track, labels
+// revealed on hover, focus or pointer proximity. Behaviour in
+// src/scripts/scroll-progress-toc.ts.
+import type { TocHeading } from '~/utils/compound'
+
+interface Props {
+  headings: TocHeading[]
+  title: string
+  duration?: string
+  openGroup?: string
+}
+
+const { headings, title, duration, openGroup } = Astro.props
+const items = headings.filter((heading) => heading.depth === 2 || heading.depth === 3)
+---
+
+<div class="scroll-toc" data-scroll-toc>
+  <div class="table-of-contents-anchor scroll-toc-anchor-hint" aria-hidden="true">
+    <span class="i-ri-menu-2-fill"></span>
+  </div>
+
+  <header class="scroll-toc-title">
+    <div class="scroll-toc-title-text">{title}</div>
+    {duration && <div class="scroll-toc-title-duration">{duration}</div>}
+  </header>
+
+  <div class="scroll-toc-scroll-wrapper" data-toc-scroll-wrapper>
+    <div class="scroll-toc-track">
+      {items.map((heading) => (
+        <button
+          type="button"
+          class:list={['scroll-toc-item', heading.depth === 3 && 'is-h3']}
+          data-toc-id={heading.slug}
+          data-toc-group={heading.group}
+          data-toc-href={heading.href}
+          hidden={heading.depth === 3 && heading.group !== undefined && heading.group !== openGroup}
+          aria-label={heading.text}
+        >
+          <span class="scroll-toc-dot" aria-hidden="true"></span>
+          <span class="scroll-toc-label">{heading.text}</span>
+        </button>
+      ))}
+    </div>
+  </div>
+</div>
+
+<script>
+  import '~/scripts/scroll-progress-toc.ts'
+</script>
+
+<style is:global>
+  .scroll-toc {
+    position: fixed;
+    left: 18px;
+    top: 80px;
+    bottom: 40px;
+    z-index: 200;
+    width: calc(50vw - (var(--prose-max-width, 58ch) * 0.625) - 40px);
+    min-width: 200px;
+    max-width: 400px;
+    pointer-events: auto;
+    cursor: default;
+    display: none;
+    flex-direction: column;
+  }
+  .scroll-toc::before {
+    content: '';
+    position: absolute;
+    inset: 0 100% 0 auto;
+    width: 18px;
+  }
+  @media (min-width: 1024px) {
+    .scroll-toc {
+      display: flex;
+    }
+  }
+  @media (min-width: 1280px) {
+    .scroll-toc {
+      left: 28px;
+      width: calc(50vw - (var(--prose-max-width, 58ch) * 0.625) - 50px);
+    }
+    .scroll-toc::before {
+      width: 28px;
+    }
+  }
+
+  .scroll-toc-scroll-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: clip;
+    scrollbar-width: none;
+  }
+  /* The title and track move together. Labels inherit the track's motion. */
+  .scroll-toc-scroll-wrapper,
+  .scroll-toc-title {
+    opacity: 0;
+    transform: translateX(-8px);
+    pointer-events: none;
+  }
+  .scroll-toc-scroll-wrapper,
+  .scroll-toc-title,
+  .scroll-toc-anchor-hint {
+    transition:
+      opacity var(--hover-out) ease,
+      transform var(--hover-out) var(--ease-out);
+  }
+  .scroll-toc-scroll-wrapper::-webkit-scrollbar {
+    display: none;
+  }
+  .scroll-toc:is(:hover, :focus-within, .is-near)
+    :is(.scroll-toc-scroll-wrapper, .scroll-toc-title) {
+    opacity: 1;
+    transform: translateX(0);
+    transition-duration: var(--hover-in);
+  }
+  .scroll-toc:is(:hover, :focus-within, .is-near) .scroll-toc-scroll-wrapper {
+    pointer-events: auto;
+  }
+
+  .scroll-toc-track {
+    --row-height: 1.375rem;
+    position: relative;
+    padding: 7px 12px 7px 0;
+  }
+  .scroll-toc-anchor-hint {
+    flex-shrink: 0;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: none;
+  }
+  .scroll-toc:is(:hover, :focus-within, .is-near) .scroll-toc-anchor-hint {
+    opacity: 0;
+    transform: translateX(-6px);
+    transition-duration: var(--hover-in);
+  }
+  .scroll-toc:focus-within
+    :is(.scroll-toc-anchor-hint, .scroll-toc-scroll-wrapper, .scroll-toc-title) {
+    transition: none;
+  }
+  .scroll-toc-item {
+    --section-gap: 0px;
+    position: relative;
+    width: 100%;
+    height: var(--row-height);
+    margin-top: var(--section-gap);
+    grid-template-columns: 16px minmax(0, 1fr);
+    column-gap: 4px;
+    align-items: center;
+    cursor: pointer;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  .scroll-toc-item:not([hidden]) {
+    display: grid;
+  }
+  /* Leave half a row after the last visible subsection. */
+  .scroll-toc-item.is-h3:not([hidden]) + .scroll-toc-item:not(.is-h3) {
+    --section-gap: calc(var(--row-height) / 2);
+  }
+  .scroll-toc-dot {
+    justify-self: center;
+    width: 4px;
+    height: 6px;
+    border-radius: 999px;
+    transform: scaleX(0.625);
+    background: rgba(130, 130, 130, 0.5);
+    transition: background-color var(--hover-in) ease;
+  }
+  html.dark .scroll-toc-dot {
+    background: rgba(170, 170, 170, 0.35);
+  }
+  .scroll-toc-item.is-active .scroll-toc-dot {
+    transform: scaleX(0.75);
+    background: rgba(80, 80, 80, 0.9);
+  }
+  html.dark .scroll-toc-item.is-active .scroll-toc-dot {
+    background: rgba(210, 210, 210, 0.7);
+  }
+  /* Each row after the first draws back to the previous visible dot. */
+  .scroll-toc-item:not([hidden]) ~ .scroll-toc-item::after {
+    --clearance: 5.5px;
+    content: '';
+    position: absolute;
+    left: 7px;
+    bottom: calc(50% + var(--clearance));
+    height: calc(var(--row-height) + var(--section-gap) - 2 * var(--clearance));
+    width: 2px;
+    transform: scaleX(0.75);
+    background: rgba(150, 150, 150, 0.22);
+    pointer-events: none;
+  }
+  html.dark .scroll-toc-item::after {
+    background: rgba(150, 150, 150, 0.13);
+  }
+  .scroll-toc-label {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    color: rgba(80, 80, 80, 0.65);
+    font-size: 0.82rem;
+    line-height: 1.1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition:
+      color var(--hover-out) ease,
+      text-decoration-color var(--hover-out) ease;
+  }
+  html.dark .scroll-toc-label {
+    color: rgba(200, 200, 200, 0.55);
+  }
+  .scroll-toc-item.is-active .scroll-toc-label {
+    color: rgba(40, 40, 40, 0.95);
+    font-weight: 500;
+  }
+  html.dark .scroll-toc-item.is-active .scroll-toc-label {
+    color: rgba(230, 230, 230, 0.85);
+  }
+  .scroll-toc-item.is-h3 .scroll-toc-label {
+    padding-left: 8px;
+    font-size: 0.78rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .scroll-toc-item:hover .scroll-toc-label {
+      color: #000;
+      text-decoration-color: rgba(0, 0, 0, 0.3);
+      transition-duration: var(--hover-in);
+    }
+    html.dark .scroll-toc-item:hover .scroll-toc-label {
+      color: #fff;
+      text-decoration-color: rgba(255, 255, 255, 0.3);
+    }
+  }
+
+  .scroll-toc-title {
+    flex-shrink: 0;
+    padding: 0 12px 0 4px;
+    margin-bottom: 8px;
+  }
+  .scroll-toc-title-text {
+    width: 100%;
+    overflow: hidden;
+    color: rgba(40, 40, 40, 0.85);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html.dark .scroll-toc-title-text {
+    color: rgba(220, 220, 220, 0.8);
+  }
+  .scroll-toc-title-duration {
+    margin-top: 2px;
+    color: rgba(120, 120, 120, 0.55);
+    font-size: 0.75rem;
+  }
+  html.dark .scroll-toc-title-duration {
+    color: rgba(160, 160, 160, 0.45);
+  }
+
+  @media print {
+    .scroll-toc {
+      display: none !important;
+    }
+  }
+  @media (hover: none), (pointer: coarse) {
+    .scroll-toc * {
+      transition: none !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-toc * {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>

@@ -1,0 +1,24 @@
+---
+/**
+ * The not-found page for every URL under a locale prefix, in that locale. Only
+ * its title says "Page not found"; the page itself shows the number.
+ *
+ * Served by path prefix: Cloudflare's `not_found_handling: "404-page"` picks
+ * the nearest `404.html`, so `/ru/missing` gets `ru/404.html`.
+ */
+import type { SupportedLocale } from '~/utils/i18n'
+import NotFound from '~/components/NotFound.astro'
+import Default from '~/layouts/Default.astro'
+import { makeT, supportedLocales } from '~/utils/i18n'
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }))
+}
+
+const { locale } = Astro.params as { locale: SupportedLocale }
+const t = makeT(locale)
+---
+
+<Default locale={locale} title={t('state-page-not-found')} isNotFound={true} noFooter={true}>
+  <NotFound locale={locale} />
+</Default>

@@ -1,0 +1,26 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+import ListFinds from '~/components/ListFinds.astro'
+import SearchSubNav from '~/components/SearchSubNav.astro'
+import Default from '~/layouts/Default.astro'
+import { supportedLocales } from '~/utils/i18n'
+import { getStaticPage } from '~/utils/static-pages'
+
+export async function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }))
+}
+
+const { locale } = Astro.params as { locale: SupportedLocale }
+const page = await getStaticPage(locale, 'finds')
+---
+
+<Default
+  locale={locale}
+  title={page.data.title}
+  description={page.data.description}
+  art={page.data.art}
+>
+  <SearchSubNav locale={locale}>
+    <ListFinds locale={locale} />
+  </SearchSubNav>
+</Default>

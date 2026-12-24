@@ -1,0 +1,368 @@
+---
+// The desktop language switcher: a disclosure with one button per locale and
+// a link to the translation methodology.
+import type { SupportedLocale } from '~/utils/i18n'
+import { localeConfig, makeT, supportedLocales } from '~/utils/i18n'
+
+interface Props {
+  currentLocale: SupportedLocale
+  currentPath: string
+  /** Locales this page exists in; see `Default.astro`. Omitted: all of them. */
+  pageLocales?: SupportedLocale[]
+  class?: string
+}
+const { currentLocale, currentPath, pageLocales, class: className } = Astro.props
+const t = makeT(currentLocale)
+
+// The "Translation methodology" heading of no-single-language, per locale, as
+// src/utils/heading-ids.ts slugs it (diacritics dropped, Cyrillic kept). This
+// table has to follow that heading's text in every translation.
+const methodologyHashes: Record<SupportedLocale, string> = {
+  ru: '#методология-перевода',
+  en: '#translation-methodology',
+  de: '#ubersetzungsmethodik',
+  es: '#metodologia-de-traduccion',
+  fr: '#methodologie-de-traduction',
+  pt: '#metodologia-de-traducao',
+}
+---
+
+<div class:list={['lang-selector', className]} data-language-selector>
+  {/* The name starts with the visible code (WCAG 2.5.3, label in name), so
+      voice control can say "click EN". */}
+  <button
+    type="button"
+    class="lang-toggle"
+    title={t('action-change-language')}
+    aria-label={`${currentLocale.toUpperCase()}, ${t('action-change-language')}`}
+    aria-expanded="false"
+    data-lang-toggle
+  >
+    <span class="lang-code">{currentLocale.toUpperCase()}</span>
+    <svg
+      class="lang-chevron"
+      width="12"
+      height="12"
+      viewBox="0 0 10 10"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M2.5 3.75L5 6.25L7.5 3.75"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </button>
+
+  {/* A disclosure, not an ARIA menu: Tab moves through the options, Escape
+      closes and returns focus to the toggle. Menu roles would promise arrow-key
+      navigation that is not implemented. */}
+  <div class="lang-dropdown" hidden data-lang-dropdown>
+    <div class="lang-hover-bg" data-lang-hover-bg></div>
+    {supportedLocales.map((lang) => (
+      <button
+        type="button"
+        class:list={['lang-option', currentLocale === lang && 'lang-option-active']}
+        aria-current={currentLocale === lang ? 'true' : undefined}
+        data-lang={lang}
+        data-current-path={currentPath}
+        data-missing={pageLocales && !pageLocales.includes(lang) ? '' : undefined}
+        lang={localeConfig[lang].languageTag}
+      >
+        <span class="lang-option-name">{localeConfig[lang].nativeName}</span>
+        <span class="lang-option-code">{lang.toUpperCase()}</span>
+      </button>
+    ))}
+    <hr class="lang-divider" />
+    <a
+      href={`/${currentLocale}/no-single-language${methodologyHashes[currentLocale]}`}
+      class="lang-option"
+      data-lang-methodology
+    >
+      <span class="lang-option-name">{t('nav-methodology')}</span>
+      <div class="i-ri-question-line lang-option-icon" aria-hidden="true"></div>
+    </a>
+  </div>
+</div>
+
+<style is:global>
+  .lang-selector {
+    position: relative;
+  }
+  .lang-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.25rem 0.5rem;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: inherit;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    opacity: 0.75;
+    transition: opacity var(--hover-out) ease;
+    outline: none;
+    border-radius: 6px;
+    user-select: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lang-toggle:hover {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+    }
+  }
+  .lang-toggle:focus-visible {
+    outline: 2px solid rgba(125, 125, 125, 0.4);
+    outline-offset: 2px;
+  }
+  .lang-chevron {
+    transition: transform 0.2s ease;
+  }
+  .lang-selector.is-open .lang-chevron {
+    transform: rotate(180deg);
+  }
+  .lang-dropdown {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    right: 0;
+    min-width: 8.5rem;
+    padding: 0.25rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-block);
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.02),
+      0 6px 12px rgba(0, 0, 0, 0.03),
+      0 16px 32px rgba(0, 0, 0, 0.05);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 0.15s ease,
+      transform 0.15s ease;
+  }
+  html.dark .lang-dropdown {
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.25),
+      0 8px 16px rgba(0, 0, 0, 0.35),
+      0 20px 40px rgba(0, 0, 0, 0.55);
+  }
+  .lang-dropdown[hidden] {
+    display: none;
+  }
+  /* The `lang-dropdown` transition: enter .15s, leave .1s, both from
+     4px above and transparent. */
+  .lang-dropdown.is-entering,
+  .lang-dropdown.is-leaving {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  .lang-dropdown.is-leaving {
+    transition:
+      opacity 0.1s ease,
+      transform 0.1s ease;
+  }
+  .lang-hover-bg {
+    position: absolute;
+    left: 0.25rem;
+    right: 0.25rem;
+    top: 0;
+    background: var(--color-hover);
+    border-radius: var(--radius-item);
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      opacity var(--hover-out) ease,
+      transform var(--hover-in) var(--ease-out);
+  }
+  .lang-hover-bg.lang-hover-bg-visible {
+    transition-duration: var(--hover-in);
+    opacity: 1;
+  }
+  .lang-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 0.875rem;
+    text-align: left;
+    border-radius: var(--radius-item);
+    outline: none;
+    opacity: 0.65;
+    transition: opacity var(--hover-out) ease;
+    z-index: 1;
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lang-option:hover {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+    }
+  }
+  .lang-option:focus-visible {
+    outline: 2px solid rgba(125, 125, 125, 0.4);
+    outline-offset: -2px;
+  }
+  .lang-option-active {
+    opacity: 1;
+    font-weight: 600;
+  }
+  .lang-option-name {
+    flex: 1;
+  }
+  .lang-option-code {
+    font-size: 0.7rem;
+    opacity: 0.45;
+    letter-spacing: 0.04em;
+    font-weight: 500;
+  }
+  .lang-divider {
+    border: none;
+    border-top: 1px solid rgba(125, 125, 125, 0.15);
+    margin: 0.25rem 0.5rem;
+  }
+  html.dark .lang-divider {
+    border-top-color: rgba(125, 125, 125, 0.25);
+  }
+  .lang-option-icon {
+    font-size: 0.9rem;
+    opacity: 0.55;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lang-chevron {
+      transition: none;
+    }
+    .lang-dropdown,
+    .lang-dropdown.is-leaving {
+      transition: none;
+    }
+    .lang-hover-bg {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { isSupportedLocale } from '~/locales/config'
+  import { requireElements } from '~/scripts/dom'
+  import { isDismissKey } from '~/scripts/shortcuts'
+  import { migrateLegacyLocalePreference, setLocaleCookie } from '~/utils/locale-cookie'
+  import { setPathLocale } from '~/utils/locale-paths'
+
+  /** Outside-click and Escape are document-level: one pair for every selector on the page. */
+  const openSelectors = new Set<{ close: () => void; root: HTMLElement }>()
+  document.addEventListener('click', (e) => {
+    for (const entry of [...openSelectors])
+      if (!entry.root.contains(e.target as Node)) entry.close()
+  })
+  document.addEventListener('keydown', (e) => {
+    if (!openSelectors.size || !isDismissKey(e)) return
+    for (const entry of [...openSelectors]) {
+      // Focus inside a dropdown that is about to hide goes back to its toggle.
+      const returnFocus = entry.root.contains(document.activeElement)
+      entry.close()
+      if (returnFocus) entry.root.querySelector<HTMLElement>('[data-lang-toggle]')?.focus()
+    }
+  })
+
+  let dropdownIds = 0
+
+  function initSelector(root: HTMLElement) {
+    const { toggle, dropdown, hoverBg } = requireElements(root, 'language', {
+      toggle: ['[data-lang-toggle]', HTMLButtonElement],
+      dropdown: '[data-lang-dropdown]',
+      hoverBg: '[data-lang-hover-bg]',
+    })
+
+    dropdown.id ||= `lang-dropdown-${++dropdownIds}`
+    toggle.setAttribute('aria-controls', dropdown.id)
+
+    let open = false
+    let leaveTimer: ReturnType<typeof setTimeout> | undefined
+    const entry = { root, close: () => setOpen(false) }
+
+    function setOpen(next: boolean) {
+      open = next
+      if (next) openSelectors.add(entry)
+      else openSelectors.delete(entry)
+      toggle.setAttribute('aria-expanded', String(next))
+      root.classList.toggle('is-open', next)
+      if (next) {
+        if (leaveTimer) clearTimeout(leaveTimer)
+        dropdown.hidden = false
+        dropdown.classList.add('is-entering')
+        requestAnimationFrame(() => dropdown.classList.remove('is-entering'))
+      } else {
+        dropdown.classList.add('is-leaving')
+        clearHighlight()
+        leaveTimer = setTimeout(() => {
+          dropdown.classList.remove('is-leaving')
+          dropdown.hidden = true
+        }, 100)
+      }
+    }
+
+    function clearHighlight() {
+      hoverBg.classList.remove('lang-hover-bg-visible')
+    }
+
+    function setHighlight(option: HTMLElement) {
+      hoverBg.style.transform = `translateY(${option.offsetTop}px)`
+      hoverBg.style.height = `${option.offsetHeight}px`
+      hoverBg.classList.add('lang-hover-bg-visible')
+    }
+
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation()
+      setOpen(!open)
+    })
+
+    dropdown.addEventListener('mouseleave', clearHighlight)
+    dropdown.querySelectorAll<HTMLElement>('.lang-option').forEach((option) => {
+      option.addEventListener('mouseenter', () => {
+        if (matchMedia('(hover: hover) and (pointer: fine)').matches) setHighlight(option)
+      })
+      option.addEventListener('focus', () => setHighlight(option))
+    })
+
+    dropdown.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lang = btn.dataset.lang || ''
+        if (!isSupportedLocale(lang)) return
+        const currentPath = btn.dataset.currentPath || window.location.pathname
+        // The cookie is what the worker's locale redirect (worker/index.ts)
+        // reads on the next visit to `/`.
+        setLocaleCookie(lang)
+        // A page that was not built in `lang` (a hidden draft) sends the
+        // reader to that locale's home rather than to its 404.
+        const newPath =
+          btn.dataset.missing === undefined ? setPathLocale(currentPath, lang) : `/${lang}`
+        // The query and the hash survive the switch.
+        if (newPath !== currentPath)
+          window.location.assign(`${newPath}${window.location.search}${window.location.hash}`)
+        else setOpen(false)
+      })
+    })
+
+    const methodology = dropdown.querySelector<HTMLAnchorElement>('[data-lang-methodology]')
+    // The methodology link carries the current query along.
+    if (methodology) methodology.search = window.location.search
+    methodology?.addEventListener('click', () => setOpen(false))
+  }
+
+  migrateLegacyLocalePreference()
+  document.querySelectorAll<HTMLElement>('[data-language-selector]').forEach(initSelector)
+</script>

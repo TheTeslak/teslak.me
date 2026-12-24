@@ -1,0 +1,26 @@
+---
+/**
+ * `/__fixtures__/list`, built only with `TEST_FIXTURES=1`
+ * (`src/integrations/test-fixtures.ts`): the Russian notes list as its route
+ * renders it, plus the English notes. A list only shows entries in another
+ * language when an article is not translated, which the content need not
+ * have; the only-my-language filter is tested here (`tests/e2e/search.spec.ts`).
+ */
+import ListPosts from '~/components/ListPosts.astro'
+import SearchSubNav from '~/components/SearchSubNav.astro'
+import { getContent } from '~/content-model/from-astro'
+import { sortByDateDesc } from '~/content-model/site'
+import Default from '~/layouts/Default.astro'
+
+const locale = 'ru'
+const { site } = await getContent()
+const posts = sortByDateDesc([...site.listFor(locale, 'note'), ...site.listFor('en', 'note')])
+if (!posts.some((post) => post.data.lang === 'en'))
+  throw new Error('[fixtures] no English note to list in another language')
+---
+
+<Default locale={locale} title="Fixture: a list in two languages">
+  <SearchSubNav locale={locale}>
+    <ListPosts posts={posts} locale={locale} />
+  </SearchSubNav>
+</Default>

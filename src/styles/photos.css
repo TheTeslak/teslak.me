@@ -1,0 +1,81 @@
+/*
+ * Photo collections (src/utils/photo-markup.ts): the /photos grid and
+ * <PhotoShowcase> grids and carousels. `.photo-hover` itself is in main.css.
+ */
+
+/* Cascade layer `components`: see src/styles/layers.css. */
+@layer components {
+  /* ---- Grid ---- */
+  .photo-grid img {
+    width: 100%;
+    /* width/height attributes carry the intrinsic ratio; never their pixels. */
+    height: auto;
+    display: block;
+  }
+  .photo-grid[data-photo-view-mode='cover'] img {
+    object-fit: cover;
+    aspect-ratio: 1 / 1;
+  }
+  .photo-grid[data-photo-view-mode='contain'] img {
+    object-fit: contain;
+    /* The stored size reserves the box before the thumbnail arrives. */
+    aspect-ratio: var(--photo-ratio);
+    /* Transparent until loaded, so the placeholder shows through. */
+    background: transparent;
+  }
+  .photo-grid[data-photo-view-mode='contain'] .photo-cell[data-loaded] img {
+    background: var(--c-bg);
+  }
+  @media (min-width: 640px) {
+    .photo-grid[data-photo-view-mode='contain'] img {
+      aspect-ratio: 1 / 1;
+    }
+  }
+
+  .photo-blurhash {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-size: 100% 100%;
+  }
+
+  /* The placeholder goes once the thumbnail has loaded or failed. */
+  .photo-cell[data-loaded] .photo-blurhash,
+  .photo-cell[data-failed] .photo-blurhash {
+    display: none;
+  }
+
+  /* Failure: localised text centred in the cell, the broken image hidden. */
+  .photo-error {
+    display: none;
+  }
+  .photo-cell[data-failed] .photo-error {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    text-align: center;
+  }
+  .photo-cell[data-failed] img {
+    visibility: hidden;
+  }
+
+  /* ---- Carousel ----
+     Must outweigh `.prose img` (markdown.css, `width: 100%`); the
+     `.photo-slide` ancestor adds that weight. */
+  .photo-slide .photo-slide-image {
+    width: min(20rem, calc(100vw - 3.5rem));
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .photo-slide::-webkit-scrollbar {
+    display: none;
+  }
+  .photo-slide {
+    scrollbar-width: none;
+  }
+}

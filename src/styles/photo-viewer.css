@@ -1,0 +1,184 @@
+/*
+ * The photo viewer's own layer (src/scripts/photo-viewer.ts,
+ * src/components/PhotoViewer.astro). Not on any page: the viewer shell
+ * (photo-viewer.ts, a lazy chunk) inlines it and injects it before it puts the
+ * overlay on screen, so the loading and error states — shown before (or
+ * instead of) PhotoSwipe — are styled from their first frame. PhotoSwipe's own
+ * stylesheet travels with the engine chunk (photo-viewer-engine.ts) in the
+ * `reset` layer, so every rule here wins over it.
+ */
+
+/* Cascade layer `components`: see src/styles/layers.css. */
+@layer components {
+  .photo-lightbox-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-lightbox, 500);
+    overscroll-behavior: contain;
+  }
+
+  .photo-lightbox-overlay.is-closing {
+    pointer-events: none;
+  }
+
+  .photo-lightbox-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+  }
+
+  /* The shell toggles the loading layer with the `hidden` attribute. */
+  .photo-lightbox-loading[hidden] {
+    display: none;
+  }
+
+  .photo-lightbox-loading.has-error {
+    background: color-mix(in srgb, var(--c-bg) 94%, transparent);
+  }
+
+  .photo-lightbox-loading button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .photo-lightbox-overlay .pswp {
+    --pswp-bg: var(--c-bg);
+    --pswp-error-text-color: currentColor;
+  }
+
+  .photo-lightbox-overlay .pswp__button {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--c-bg);
+    box-shadow: none;
+    color: inherit;
+    opacity: 1;
+    transition:
+      background-color var(--hover-out) ease,
+      color var(--hover-out) ease,
+      opacity var(--hover-out) ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .photo-lightbox-overlay .pswp__button:hover {
+      background: #eee;
+      color: #18181b;
+      opacity: 1;
+      transition-duration: var(--hover-in);
+    }
+  }
+  .photo-lightbox-overlay .pswp__button:active {
+    transition-duration: var(--press);
+    background: #eee;
+    color: #18181b;
+    opacity: 1;
+  }
+
+  .photo-lightbox-overlay .pswp__button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+    opacity: 1;
+  }
+
+  .photo-lightbox-overlay .photo-viewer-icon {
+    position: static;
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    transform: none;
+    color: inherit;
+    pointer-events: none;
+  }
+
+  /* Reset inherited PhotoSwipe arrow offsets instead of clipping its old SVGs. */
+  .photo-lightbox-overlay .pswp__button--arrow {
+    position: absolute;
+    top: 50%;
+    margin: 0;
+    transform: translateY(-50%);
+    visibility: visible;
+  }
+
+  .photo-lightbox-overlay .pswp__button--arrow--prev {
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: auto;
+  }
+
+  .photo-lightbox-overlay .pswp__button--arrow--next {
+    right: max(12px, env(safe-area-inset-right, 0px));
+    left: auto;
+  }
+
+  .photo-lightbox-overlay .pswp__button--arrow:disabled {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    .photo-lightbox-overlay .pswp__button--arrow {
+      display: none;
+    }
+  }
+
+  .photo-lightbox-overlay .pswp__top-bar {
+    height: auto;
+    gap: 8px;
+    padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 0
+      max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .photo-lightbox-overlay .pswp__button--zoom,
+  .photo-lightbox-overlay .photo-viewer-zoom-out {
+    display: none;
+  }
+
+  @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+    .photo-lightbox-overlay .pswp--zoom-allowed .pswp__button--zoom {
+      display: grid;
+    }
+  }
+
+  .photo-lightbox-overlay .pswp--zoomed-in .photo-viewer-zoom-in {
+    display: none;
+  }
+
+  .photo-lightbox-overlay .pswp--zoomed-in .photo-viewer-zoom-out {
+    display: block;
+  }
+
+  .photo-lightbox-overlay .pswp__img:not(.pswp__img--placeholder):not(.photo-viewer-loaded) {
+    opacity: 0;
+  }
+
+  .photo-lightbox-overlay .photo-viewer-loaded {
+    animation: photo-lightbox-reveal 180ms ease-out;
+  }
+
+  @keyframes photo-lightbox-reveal {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .photo-lightbox-overlay .photo-viewer-loaded {
+      animation: none;
+    }
+  }
+}

@@ -1,0 +1,44 @@
+---
+import { LOCALE_COOKIE_NAME } from '~/locales/config'
+import { defaultLocale, supportedLocales } from '~/utils/i18n'
+import { localeRedirectScript } from '~/utils/inline-sources'
+import { siteOrigin } from '~/utils/site'
+
+/**
+ * Neutral entry route. In production the host negotiates the locale
+ * server-side from the `site-locale` cookie / Accept-Language and 307s
+ * before this page is ever served: the Worker (worker/index.ts), through
+ * src/locales/negotiation.ts. This static page is only the no-worker / no-JS
+ * fallback and must never be indexed (`noindex`, canonical on the default
+ * locale); the title and description are there for previews when `/` is shared.
+ */
+// The explicit choice is the same cookie the edge function reads.
+const redirectScript = localeRedirectScript(supportedLocales, defaultLocale, LOCALE_COOKIE_NAME)
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Teslak Realm · personal blog</title>
+    <meta
+      name="description"
+      content="Curiosity without dogma, testing ideas against reality. Essays, notes, and projects"
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="canonical" href={`${siteOrigin}/${defaultLocale}`} />
+    {/* Its text is hashed into the CSP (src/utils/inline-sources.ts). */}
+    <script is:inline set:html={redirectScript}></script>
+    <noscript>
+      <meta http-equiv="refresh" content={`0; url=/${defaultLocale}`} />
+    </noscript>
+  </head>
+  <body>
+    <noscript>
+      <p>
+        Redirecting to the <a href={`/${defaultLocale}`}>English version</a>.
+      </p>
+    </noscript>
+  </body>
+</html>

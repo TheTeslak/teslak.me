@@ -1,0 +1,33 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+import { makeT } from '~/utils/i18n'
+import { badgeWindow } from '~/utils/recency'
+
+/**
+ * The 🌱 "recent" badge. Rendered `hidden` with its window; `src/scripts/
+ * recency.ts` shows it while the reader's clock is inside the window, so a
+ * page built weeks ago never shows a stale badge, and a reader without
+ * JavaScript sees none. Not rendered at all once the window had closed at
+ * build time.
+ */
+interface Props {
+  date?: string | Date
+  updated?: string | Date
+  /** The page's locale, for the label. */
+  locale: SupportedLocale
+}
+const { date, updated, locale } = Astro.props
+const recent = badgeWindow(date, updated)
+---
+
+{recent && (
+  <span
+    role="img"
+    aria-label={makeT(locale)('a11y-recent')}
+    data-recent-from={recent.from}
+    data-recent-until={recent.until}
+    hidden
+  >
+    🌱{' '}
+  </span>
+)}

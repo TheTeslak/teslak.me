@@ -1,0 +1,24 @@
+# Build output and assets served verbatim
+dist
+!tests/dist
+node_modules
+public
+src/assets
+.astro
+
+# Generated data
+# The photo catalog keeps its own compact layout
+/photos
+data/sources-cache.json
+# The WebGL lightning engine keeps its own layout
+src/components/lightning
+src/styles/fonts.css
+pnpm-lock.yaml
+
+# Authored prose. Reformatting Markdown is a content change, not hygiene, and
+# the custom inline syntax (`==mark==`, `[text]{.muted}`, `::: spoiler`) is not
+# something Prettier knows how to preserve.
+*.md
+
+# Agent worktrees (local only)
+.claude

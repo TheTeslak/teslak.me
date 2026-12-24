@@ -1,5 +1,5 @@
 /**
- * Locale negotiation is only for neutral entry routes.
+ * Locale negotiation is only for addresses without a locale (`redirects.ts`).
  * Explicit locale URLs stay stable; cookie choice outranks the browser hint.
  */
 import type { SupportedLocale } from './config.ts'
@@ -11,8 +11,7 @@ const qualityValueRE = /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/
 function parseLanguagePreference(part: string, index: number) {
   const [rawRange, ...parameters] = part.split(';')
   const range = rawRange.trim().replace(/_/g, '-')
-  if (!languageRangeRE.test(range))
-    return
+  if (!languageRangeRE.test(range)) return
 
   let quality = 1
   let hasQuality = false
@@ -22,27 +21,22 @@ function parseLanguagePreference(part: string, index: number) {
     const separatorIndex = normalizedParameter.indexOf('=')
     const name = normalizedParameter.slice(0, separatorIndex).trim().toLowerCase()
     const value = normalizedParameter.slice(separatorIndex + 1).trim()
-    if (separatorIndex < 0 || name !== 'q' || hasQuality || !qualityValueRE.test(value))
-      return
+    if (separatorIndex < 0 || name !== 'q' || hasQuality || !qualityValueRE.test(value)) return
     quality = Number(value)
     hasQuality = true
   }
 
-  if (quality === 0)
-    return
+  if (quality === 0) return
 
   return { index, quality, range }
 }
 
 export function resolveLocalePreference(value: unknown): SupportedLocale | undefined {
-  return typeof value === 'string' && isSupportedLocale(value)
-    ? value
-    : undefined
+  return typeof value === 'string' && isSupportedLocale(value) ? value : undefined
 }
 
 export function getPreferredLocale(acceptLanguage: string | null | undefined): SupportedLocale {
-  if (!acceptLanguage)
-    return defaultLocale
+  if (!acceptLanguage) return defaultLocale
 
   const preferences = acceptLanguage
     .split(',')
@@ -52,11 +46,9 @@ export function getPreferredLocale(acceptLanguage: string | null | undefined): S
 
   for (const { range } of preferences) {
     // Lookup ignores "*" because it cannot identify a concrete site locale.
-    if (range === '*')
-      continue
+    if (range === '*') continue
     const locale = resolveSupportedLocale(range)
-    if (locale)
-      return locale
+    if (locale) return locale
   }
 
   // A usable default is preferable to a 406 because every page exposes a language switcher.

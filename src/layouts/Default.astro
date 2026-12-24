@@ -1,0 +1,211 @@
+---
+/**
+ * The page shell every route renders into: `<html lang>`, head essentials
+ * (charset, viewport, font preloads, the theme bootstrap), the header,
+ * `<main>`, the footer, the overlay slot and the site-wide scripts. What the
+ * page says about itself in `<head>` is Seo.astro.
+ */
+import type { SupportedLocale } from '~/utils/i18n'
+import type { PageMeta } from '~/utils/page-meta'
+import Footer from '~/components/Footer.astro'
+import NavBar from '~/components/NavBar.astro'
+import PhotoViewer from '~/components/PhotoViewer.astro'
+import Seo from '~/components/Seo.astro'
+import fontFaces from '~/data/fonts.json'
+import { getLanguageTag, makeT } from '~/utils/i18n'
+import { THEME_BOOTSTRAP } from '~/utils/inline-sources'
+import { getLocaleFromPath } from '~/utils/locale-paths'
+// Site-wide sheets. The reset, the layer order and UnoCSS come first from
+// src/styles/global.ts; Markdown styles from content.ts on the pages that
+// render Markdown; feature sheets with their feature (layers.css explains).
+// `.prose` typography is here because list pages, 404 and projects use it.
+import '~/styles/fonts.css'
+import '~/styles/main.css'
+import '~/styles/prose.css'
+import '~/styles/markdown.css'
+
+interface Props {
+  locale?: SupportedLocale
+  title?: string
+  description?: string
+  image?: string
+  noFooter?: boolean
+  bodyClass?: string
+  art?: string
+  isArticle?: boolean
+  /** Dated finds use Article in JSON-LD. */
+  isFind?: boolean
+  isNotFound?: boolean
+  originalLocale?: SupportedLocale
+  availableLocales?: SupportedLocale[]
+  /**
+   * Locales this exact page exists in. The language switchers send any other
+   * locale to its home page instead of a 404. Omitted: every locale.
+   */
+  pageLocales?: SupportedLocale[]
+  /** Article and find pages only (ArticlePage.astro). */
+  meta?: PageMeta
+}
+
+const {
+  locale: propLocale,
+  title,
+  description,
+  image,
+  noFooter = false,
+  bodyClass = '',
+  art,
+  isArticle: isArticleProp = false,
+  isFind: isFindRoute = false,
+  isNotFound = false,
+  originalLocale,
+  availableLocales = [],
+  pageLocales,
+  meta,
+} = Astro.props
+
+// With build.format 'file' the prerender pathname carries a `.html` suffix;
+// public URLs never do, so strip it before building canonical/hreflang.
+const path =
+  Astro.url.pathname
+    .replace(/\.html$/, '')
+    .replace(/\/index$/, '/')
+    .replace(/\/+$/, '') || '/'
+const currentLocale: SupportedLocale = propLocale ?? getLocaleFromPath(path)
+const t = makeT(currentLocale)
+
+// Body text is Inter. Its Latin subset is needed on every page and its
+// Cyrillic subset on Russian ones; preloading starts both downloads before the
+// stylesheet is parsed. Two at most: each preload competes with the CSS.
+const fontPreloads = (currentLocale === 'ru' ? ['latin', 'cyrillic'] : ['latin']).map((subset) => {
+  const face = fontFaces.find((font) => font.family === 'Inter' && font.subset === subset)
+  if (!face) throw new Error(`[fonts] no Inter ${subset} face in src/data/fonts.json`)
+  return `/fonts/${face.file}`
+})
+
+// Text colour comes from `body { color: var(--color-text) }` in main.css.
+const defaultBodyClass = 'font-sans relative'
+const resolvedBodyClass = `${defaultBodyClass} ${bodyClass}`.trim()
+---
+
+<!doctype html>
+<html lang={getLanguageTag(currentLocale)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {
+      /* `crossorigin` even though same-origin: fonts are fetched in CORS mode,
+         and a preload without it is not reused, so the file downloads twice. */
+      fontPreloads.map((href) => (
+        <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />
+      ))
+    }
+
+    <Seo
+      path={path}
+      locale={currentLocale}
+      title={title}
+      description={description}
+      image={image}
+      isArticle={isArticleProp}
+      isFind={isFindRoute}
+      isNotFound={isNotFound}
+      originalLocale={originalLocale}
+      availableLocales={availableLocales}
+      meta={meta}
+    />
+
+    {/* Applies the persisted theme before first paint. Its text lives in
+         src/utils/inline-sources.ts, where the CSP hash is taken from. */}
+    <script is:inline set:html={THEME_BOOTSTRAP}></script>
+  </head>
+  <body class={resolvedBodyClass}>
+    <a href="#main-content" class="skip-link">
+      {t('a11y-skip-to-content')}
+    </a>
+    {
+      /* Frontmatter `art` (any value) only makes the page art-capable; the
+         style is the reader's ↑/↓ choice, applied by `art-router.ts`. */
+      art && <div data-art data-art-style="none"></div>
+    }
+    <NavBar
+      locale={currentLocale}
+      currentPath={path}
+      isPost={isArticleProp}
+      pageLocales={pageLocales}
+    />
+    {/* `clip`, not `hidden`: `hidden` makes a scroll container, and nothing inside could be sticky. */}
+    <main id="main-content" class="px-7 py-10 of-x-clip flow-root" tabindex="-1" role="main">
+      <slot />
+      {!noFooter && <Footer locale={currentLocale} />}
+    </main>
+    {/* Modal layers that must sit outside <main>, so the modal stack can make
+        the page inert around them (see src/scripts/modal-stack.ts). */}
+    <slot name="overlays" />
+    <PhotoViewer locale={currentLocale} />
+
+    <style>
+      .skip-link {
+        position: absolute;
+        top: -100px;
+        left: 1.5rem;
+        z-index: 1000;
+        padding: 0.5rem 1rem;
+        background-color: var(--c-bg);
+        color: inherit;
+        border: 1px solid rgba(125, 125, 125, 0.4);
+        border-radius: 0.25rem;
+        font-weight: bold;
+        text-decoration: none;
+        transition: top 0.2s ease;
+      }
+      .skip-link:focus {
+        top: 1.5rem;
+        outline: 2px solid rgba(125, 125, 125, 0.6);
+        outline-offset: 4px;
+      }
+      [data-art] {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      /* Every engine element (src/components/art) covers the viewport behind the page. */
+      [data-art] > :global(*) {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+      }
+      [data-art] > :global(:is(art-plum, art-cellular, art-topography)) {
+        mask-image: radial-gradient(circle, transparent, black);
+      }
+      @media print {
+        [data-art] {
+          display: none;
+        }
+      }
+    </style>
+
+    <script>
+      import '~/scripts/theme'
+      import '~/scripts/keyboard-nav'
+      // Gallery, carousel and prose-image triggers and the one photo viewer;
+      // PhotoSwipe itself is a lazy chunk (photo-loading.ts).
+      import '~/scripts/photo-triggers'
+      // 🌱 badges and "year unless this year" dates, re-decided with the
+      // reader's clock. Static, not lazy: a badge should not wait a round trip.
+      import '~/scripts/recency'
+
+      // eslint-disable-next-line no-console
+      console.log(
+        '%c\u{1F441} if you gaze long into an abyss, the abyss also gazes at you',
+        'color: #888; font-size: 14px; font-family: monospace;',
+      )
+    </script>
+    <script>
+      import '~/scripts/chunk-reload.ts'
+    </script>
+  </body>
+</html>

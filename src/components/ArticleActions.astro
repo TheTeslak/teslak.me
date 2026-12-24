@@ -1,0 +1,130 @@
+---
+// Each action with multiple destinations swaps in its choices in the same row.
+// The original links also work before the script loads and without JavaScript.
+import type { SupportedLocale } from '~/utils/i18n'
+import { mailAnchor, mailHost, mailUser, telegramChannel, telegramUrl } from '~/utils/contacts'
+import { makeT } from '~/utils/i18n'
+import { absoluteUrl } from '~/utils/site'
+import '~/styles/mdx-components.css'
+import '~/styles/article-actions.css'
+
+interface Props {
+  locale: SupportedLocale
+  /** Subject of the letter. */
+  title?: string
+  /** Where the article was posted, for comments. */
+  discussions: { href: string; name: string; icon: string }[]
+}
+const { locale, title, discussions } = Astro.props
+const t = makeT(locale)
+const feedHref = locale === 'en' ? '/feed.xml' : `/feed-${locale}.xml`
+const external = { target: '_blank', rel: 'noopener noreferrer' }
+---
+
+<div class="article-actions">
+  {discussions.length === 1 && (
+    <a class="pill-button" href={discussions[0].href} {...external}>
+      <span class="i-ph-chat-circle" aria-hidden="true"></span>
+      <span>{t('post-discuss-on', { place: discussions[0].name })}</span>
+    </a>
+  )}
+  {discussions.length > 1 && (
+    <>
+      <a
+        class="pill-button"
+        href={discussions[0].href}
+        data-action-trigger
+        aria-controls="article-discuss"
+      >
+        <span class="i-ph-chat-circle" aria-hidden="true"></span>
+        <span>{t('post-discuss')}</span>
+      </a>
+      <div
+        class="article-choices"
+        id="article-discuss"
+        role="group"
+        aria-label={t('post-discuss')}
+        inert
+      >
+        {discussions.map(({ href, name, icon }) => (
+          <a class="pill-button" href={href} {...external}>
+            <span class={icon} aria-hidden="true"></span>
+            <span>{name}</span>
+          </a>
+        ))}
+      </div>
+    </>
+  )}
+
+  <a
+    class="pill-button"
+    href={`/${locale}#${mailAnchor}`}
+    data-action-trigger
+    aria-controls="article-write"
+  >
+    <span class="i-ri-mail-fill" aria-hidden="true"></span>
+    <span>{t('post-write')}</span>
+  </a>
+  <div
+    class="article-choices"
+    id="article-write"
+    role="group"
+    aria-label={t('post-write')}
+    inert
+    data-alias={mailUser}
+    data-provider={mailHost}
+  >
+    <a class="pill-button" href={telegramUrl} {...external}>
+      <span class="i-mingcute-telegram-fill" aria-hidden="true"></span>
+      <span>Telegram</span>
+    </a>
+    <button type="button" class="pill-button" data-subject={title ?? ''}>
+      <span class="i-ri-mail-fill" aria-hidden="true"></span>
+      <span>{t('post-email-open')}</span>
+    </button>
+    <button type="button" class="pill-button" aria-label={t('post-email-copy')} data-copy="">
+      <span class="i-ri-file-copy-fill copy-icon" aria-hidden="true"></span>
+      <span class="i-ph-check-bold copied-icon" aria-hidden="true"></span>
+      <span data-copy-label>{t('post-copy')}</span>
+      <span class="sr-only" role="status" data-copy-status={t('state-link-copied')}></span>
+    </button>
+  </div>
+
+  <a class="pill-button" href={feedHref} data-action-trigger aria-controls="article-subscribe">
+    <span class="i-ri-rss-fill" aria-hidden="true"></span>
+    <span>{t('post-subscribe')}</span>
+  </a>
+  <div
+    class="article-choices"
+    id="article-subscribe"
+    role="group"
+    aria-label={t('post-subscribe')}
+    inert
+  >
+    {locale === telegramChannel.locale && (
+      <a class="pill-button" href={telegramChannel.url} {...external}>
+        <span class="i-mingcute-telegram-fill" aria-hidden="true"></span>
+        <span>{telegramChannel.name}</span>
+      </a>
+    )}
+    <a class="pill-button" href={feedHref} target="_blank">
+      <span class="i-ri-rss-fill" aria-hidden="true"></span>
+      <span>RSS</span>
+    </a>
+    <button
+      type="button"
+      class="pill-button"
+      aria-label={t('post-feed-copy')}
+      data-copy={absoluteUrl(feedHref)}
+    >
+      <span class="i-ri-file-copy-fill copy-icon" aria-hidden="true"></span>
+      <span class="i-ph-check-bold copied-icon" aria-hidden="true"></span>
+      <span data-copy-label>{t('post-copy')}</span>
+      <span class="sr-only" role="status" data-copy-status={t('state-link-copied')}></span>
+    </button>
+  </div>
+</div>
+
+<script>
+  import '~/scripts/article-actions.ts'
+</script>

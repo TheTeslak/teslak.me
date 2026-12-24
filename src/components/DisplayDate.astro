@@ -1,0 +1,24 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+import { formatDate } from '~/utils/i18n'
+
+/**
+ * A date that carries its year only when it is not the current year
+ * (`formatDate(date, false)`). The build labels it with its own clock;
+ * `src/scripts/recency.ts` relabels it in the browser from `datetime` and
+ * `data-date-locale`, so a page built in December reads right in January.
+ */
+interface Props {
+  date: string | Date
+  locale: SupportedLocale
+  class?: string
+}
+const { date, locale, class: className } = Astro.props
+const instant = new Date(date)
+---
+
+{!Number.isNaN(instant.getTime()) && (
+  <time class={className} datetime={instant.toISOString()} data-date-locale={locale}>
+    {formatDate(date, false, locale)}
+  </time>
+)}

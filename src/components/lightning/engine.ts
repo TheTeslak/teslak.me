@@ -1,3 +1,8 @@
+/**
+ * The WebGL particle bolt behind `<lightning-glow>` (src/scripts/lightning-glow.ts):
+ * particles sampled inside the bolt outline, simulated on the GPU and pushed by
+ * the pointer. The only module that imports Three.js.
+ */
 import type { Variable } from 'three/examples/jsm/misc/GPUComputationRenderer.js'
 import * as THREE from 'three'
 import { GPUComputationRenderer } from 'three/examples/jsm/misc/GPUComputationRenderer.js'

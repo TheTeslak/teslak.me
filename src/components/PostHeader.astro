@@ -1,0 +1,237 @@
+---
+// The article and find header: backlinks, title (with the optional avatar),
+// the meta line, place, subtitle and the draft, find and translation notices.
+import type { ContentRecord } from '~/content-model/record'
+import type { ArticleAudio } from '~/utils/article-audio'
+import type { ArticleFrontmatter } from '~/utils/content-schema'
+import type { SupportedLocale } from '~/utils/i18n'
+import { formatReadingDuration, getLanguageTag, makeT } from '~/utils/i18n'
+import { imageSize } from '~/utils/image-dimensions'
+import { isClipPost, isDraftPost, isFindPost } from '~/utils/post-visibility'
+import { siteOrigin } from '~/utils/site'
+import ArticleAudioBadge from './ArticleAudioBadge.astro'
+import DisplayDate from './DisplayDate.astro'
+import InfoPopover from './InfoPopover.astro'
+import MetaDot from './MetaDot.astro'
+import RecentBadge from './RecentBadge.astro'
+
+interface Props {
+  /** The frontmatter of the translation shown. */
+  data: ArticleFrontmatter
+  /** Reading time in minutes (the record's, frontmatter or estimated). */
+  duration?: number
+  locale: SupportedLocale
+  isFallback?: boolean
+  fallbackSourceLocale?: SupportedLocale
+  postType?: 'note' | 'blog'
+  backlinks?: ContentRecord[]
+  /** The voiceover the meta line's badge opens. */
+  audio?: ArticleAudio
+}
+const {
+  data: fm,
+  duration: minutes,
+  locale,
+  isFallback,
+  fallbackSourceLocale,
+  postType = 'blog',
+  backlinks,
+  audio,
+} = Astro.props
+const t = makeT(locale)
+const duration = formatReadingDuration(minutes, locale)
+// The banner and the notice follow `draft` (frontmatter or type); the 🚧 in
+// the meta line follows the type only.
+const draft = isDraftPost(fm.type) || fm.draft
+const draftType = isDraftPost(fm.type)
+const clip = isClipPost(fm.type)
+const find = isFindPost(fm.type)
+// BCP-47 tags (`pt-BR`) from the locale config, never the bare route segment.
+const languageTag = getLanguageTag(locale)
+const contentLanguageTag = getLanguageTag(fm.lang)
+
+const display = fm.display ?? fm.title
+const pic =
+  fm.pic && fm.pic.src
+    ? {
+        src: fm.pic.src,
+        r: fm.pic.r || 'sm',
+        link: fm.pic.link || undefined,
+        text: fm.pic.text || undefined,
+      }
+    : undefined
+
+// Intrinsic sizes, so the boxes are reserved (CSS sets the displayed size).
+const picSize = pic ? await imageSize(pic.src) : undefined
+const avatarSize = await imageSize('/avatar.avif')
+
+const titleParts = (() => {
+  if (!display) return null
+  if (!pic?.text || !pic.link) return { before: '', linked: '', after: display }
+  const idx = display.indexOf(pic.text)
+  if (idx === -1) return { before: '', linked: '', after: display }
+  return {
+    before: display.slice(0, idx),
+    linked: pic.text,
+    after: display.slice(idx + pic.text.length),
+  }
+})()
+---
+
+<div
+  lang={languageTag}
+  class:list={['prose m-auto mb-8', fm.wrapperClass, !fm.date && pic && 'h-card']}
+>
+  {backlinks && backlinks.length > 0 && (
+    <div class="backlinks-container slide-enter-50">
+      {backlinks.map((parent) => (
+        <div class="backlink-header">
+          <a href={parent.path} class="backlink-link">
+            <div class="i-ri-corner-left-up-line backlink-icon" aria-hidden="true"></div>
+            <span>
+              {isDraftPost(parent.data.type) && (
+                <span role="img" aria-label={t('a11y-draft')}>
+                  🚧{' '}
+                </span>
+              )}
+              {parent.title}
+            </span>
+            {parent.data.lang !== locale && (
+              <span class="text-xs bg-zinc:15 text-[#91919b] rounded px-1 py-0.5 my-auto flex-none">
+                {parent.data.lang.toUpperCase()}
+              </span>
+            )}
+          </a>
+        </div>
+      ))}
+    </div>
+  )}
+  {display && (
+    <h1 class="slide-enter-50 !mt-0 !mb-2.5 p-name" lang={contentLanguageTag}>
+      {pic && titleParts?.linked ? (
+        <>
+          {titleParts.before && <span class="title-rest p-note">{titleParts.before}</span>}
+          <a href={pic.link} class="title-pic-link u-url">
+            <img
+              src={pic.src}
+              alt=""
+              width={picSize?.width}
+              height={picSize?.height}
+              class:list={['title-pic u-photo', `title-pic--${pic.r}`]}
+            />
+            <span class="p-name">{titleParts.linked}</span>
+          </a>
+          {titleParts.after && <span class="title-rest p-note">{titleParts.after}</span>}
+        </>
+      ) : (
+        display
+      )}
+    </h1>
+  )}
+  {fm.date && (
+    <p class="post-meta slide-enter-50 !mt-0">
+      <span class="opacity-50">
+        {draftType && (
+          <span role="img" aria-label={t('a11y-draft')}>
+            🚧{' '}
+          </span>
+        )}
+        {!draftType && <RecentBadge date={fm.date} updated={fm.updated} locale={locale} />}
+        <DisplayDate class="dt-published" date={fm.date} locale={locale} />
+        {fm.updated && (
+          <span>
+            <MetaDot />
+            {t('post-updated')} <DisplayDate date={fm.updated} locale={locale} />
+          </span>
+        )}
+        {duration && (
+          <span>
+            <MetaDot />
+            {duration}
+          </span>
+        )}
+        {(clip || find) && <MetaDot />}
+      </span>
+      {/* The badge sits outside the dimmed span: the popover carries its own
+          muted styling, and nesting it would dim it twice. */}
+      {find && fm.ai === true && (
+        <InfoPopover
+          trigger={t('badge-synthetic-trigger')}
+          label={t('badge-synthetic-label')}
+          id="post-find-popover"
+          muted
+        >
+          {t('badge-synthetic-explanation')}
+        </InfoPopover>
+      )}
+      {find && fm.ai !== true && <span class="opacity-50">{t('badge-synthesis-trigger')}</span>}
+      {clip && !find && (
+        <InfoPopover
+          trigger={t('badge-clip-trigger')}
+          label={t('badge-clip-label')}
+          id="post-clip-popover"
+          muted
+        >
+          {t('badge-clip-explanation')}
+        </InfoPopover>
+      )}
+      {audio && (
+        <ArticleAudioBadge href={audio.url} duration={audio.duration} label={t('audio-open')} />
+      )}
+    </p>
+  )}
+  {fm.date && (
+    <div class="p-author h-card" style="display: none;">
+      <a class="u-url p-name" href={siteOrigin}>
+        Teslak
+      </a>
+      <img
+        class="u-photo"
+        src="/avatar.avif"
+        alt="Teslak"
+        width={avatarSize?.width}
+        height={avatarSize?.height}
+      />
+    </div>
+  )}
+  {fm.place && (
+    <p class="post-meta mt--4!">
+      <span class="op50">{t('post-place-at')} </span>
+      {fm.placeLink ? (
+        <a href={fm.placeLink} target="_blank" rel="noopener noreferrer">
+          {fm.place}
+        </a>
+      ) : (
+        <span class="font-bold">{fm.place}</span>
+      )}
+    </p>
+  )}
+  {fm.subtitle && (
+    <p class="post-meta opacity-50 !-mt-6 italic slide-enter" lang={contentLanguageTag}>
+      {fm.subtitle}
+    </p>
+  )}
+  {/* After the subtitle: the draft banner, then the find notice *or* the
+      not-translated notice.
+      The find notice replaces the other (finds are English-only by design),
+      and a draft never says "not translated". */}
+  {draft && (
+    <div class="my-8 slide-enter text-center font-wisper text-3xl text-gray-400 dark:text-gray-500 select-none">
+      {t('post-draft')}
+    </div>
+  )}
+  {find && (
+    <div class="my-8 slide-enter bg-blue-4:10 text-blue-4 border-l-3 border-blue-4 px-4 py-3 flex gap-2 items-center">
+      <div class="i-carbon-language text-lg flex-none" aria-hidden="true"></div>
+      <span class="text-[75%] leading-tight">{t('finds-notice')}</span>
+    </div>
+  )}
+  {!find && !draft && isFallback && fallbackSourceLocale && (
+    <div class="my-8 slide-enter bg-blue-4:10 text-blue-4 border-l-3 border-blue-4 px-4 py-3 flex gap-2 items-center">
+      <div class="i-carbon-translate text-lg flex-none" aria-hidden="true"></div>
+      <span class="text-[75%] leading-tight">
+        {t('post-not-translated', { lang: fallbackSourceLocale.toUpperCase(), type: postType })}
+      </span>
+    </div>
+  )}
+</div>

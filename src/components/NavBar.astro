@@ -1,0 +1,327 @@
+---
+// The site header: logo, desktop nav, the phone menu and its button, and the
+// floating copy-link / back-to-top group shown once the page is scrolled.
+import type { SupportedLocale } from '~/utils/i18n'
+import { makeT } from '~/utils/i18n'
+import { isCurrentPage, localePath } from '~/utils/locale-paths'
+import CopyLinkButton from './CopyLinkButton.astro'
+import LanguageSelector from './LanguageSelector.astro'
+import Logo from './Logo.astro'
+import MobileMenu from './MobileMenu.astro'
+import ThemeToggle from './ThemeToggle.astro'
+
+interface Props {
+  locale: SupportedLocale
+  currentPath: string
+  /**
+   * An article or a find: the page that gets the copy-link button. Decided
+   * by the caller, not from the URL: articles live at `/{locale}/{slug}`, so
+   * a path pattern cannot tell them from other pages.
+   */
+  isPost?: boolean
+  /** Locales this page exists in; see `Default.astro`. Omitted: all of them. */
+  pageLocales?: SupportedLocale[]
+}
+const { locale, currentPath, isPost = false, pageLocales } = Astro.props
+const t = makeT(locale)
+const feedHref = locale === 'en' ? '/feed.xml' : `/feed-${locale}.xml`
+const isCurrent = (path: string) => isCurrentPage(currentPath, locale, path)
+---
+
+<header class="header z-40" data-site-header>
+  <a class="logo-link" href={localePath(locale)} aria-label={t('a11y-home')} data-logo-link>
+    <Logo width={48} title={t('a11y-site-logo')} />
+  </a>
+
+  {/* Toggles the MobileMenu disclosure below; the label names the action. */}
+  <button
+    type="button"
+    class="mobile-menu-btn md:hidden"
+    data-mobile-menu-btn
+    aria-expanded="false"
+    aria-controls="mobile-menu-panel"
+    aria-label={t('nav-menu')}
+    data-label-open={t('nav-menu')}
+    data-label-close={t('nav-close')}
+  >
+    {t('nav-menu')}
+  </button>
+
+  <div
+    class="fixed right-3 bottom-3 z-100 flex items-center gap-2 print:hidden floating-actions"
+    data-floating-actions
+    inert
+  >
+    {isPost && <CopyLinkButton locale={locale} />}
+    <button
+      type="button"
+      class="floating-btn scroll-top-btn"
+      data-scroll-top
+      title={t('action-to-top')}
+      aria-label={t('action-to-top')}
+    >
+      <span class="i-ri-arrow-up-line" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <nav class="nav" aria-label={t('a11y-main-navigation')}>
+    <div class="spacer"></div>
+    <div class="right print:op0">
+      <a
+        href={localePath(locale, '/notes')}
+        class="lt-md:hidden"
+        title={t('nav-blog')}
+        aria-current={isCurrent('/notes') ? 'page' : undefined}
+      >
+        <span>{t('nav-blog')}</span>
+      </a>
+      <a
+        href={localePath(locale, '/now')}
+        class="lt-md:hidden"
+        title={t('nav-now')}
+        aria-current={isCurrent('/now') ? 'page' : undefined}
+      >
+        {t('nav-now')}
+      </a>
+      <a
+        href={localePath(locale, '/projects')}
+        class="lt-md:hidden"
+        title={t('nav-projects')}
+        aria-current={isCurrent('/projects') ? 'page' : undefined}
+      >
+        <span>{t('nav-projects')}</span>
+      </a>
+      <a
+        href={localePath(locale, '/photos')}
+        class="lt-md:hidden"
+        title={t('nav-photos')}
+        aria-current={isCurrent('/photos') ? 'page' : undefined}
+      >
+        {t('nav-photos')}
+      </a>
+
+      <a href="https://t.me/" target="_blank" rel="noopener" title="Telegram" class="lt-md:hidden">
+        <span class="i-mingcute-telegram-fill scale-110" aria-hidden="true"></span>
+      </a>
+      <a href={feedHref} target="_blank" title="RSS" class="lt-md:hidden">
+        <span class="i-ri-rss-fill" aria-hidden="true"></span>
+      </a>
+
+      <ThemeToggle locale={locale} class="lt-md:hidden" />
+      <LanguageSelector
+        currentLocale={locale}
+        currentPath={currentPath}
+        pageLocales={pageLocales}
+        class="lt-md:hidden"
+      />
+    </div>
+  </nav>
+
+  <MobileMenu
+    locale={locale}
+    currentPath={currentPath}
+    pageLocales={pageLocales}
+    feedHref={feedHref}
+  />
+</header>
+
+<style>
+  .logo-link {
+    position: absolute;
+    width: 3rem;
+    height: 3rem;
+    margin: 1.25rem;
+    user-select: none;
+    z-index: 10;
+  }
+  .logo-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 0.25rem;
+  }
+  @media (min-width: 1024px) {
+    .logo-link {
+      position: fixed;
+    }
+  }
+  .nav {
+    padding: 2rem;
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto max-content;
+    box-sizing: border-box;
+  }
+  .nav > * {
+    margin: auto;
+  }
+  .nav a,
+  .nav :global(.theme-toggle) {
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    transition: opacity var(--hover-out) ease;
+    opacity: 0.75;
+    outline: none;
+  }
+  .nav a:focus-visible,
+  .nav :global(.theme-toggle:focus-visible) {
+    outline: 2px solid rgba(125, 125, 125, 0.4);
+    outline-offset: 4px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav a:hover,
+    .nav :global(.theme-toggle:hover) {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+      text-decoration-color: inherit;
+    }
+  }
+  .nav .right {
+    display: grid;
+    grid-gap: 1.2rem;
+    grid-auto-flow: column;
+  }
+  .nav .right > * {
+    margin: auto;
+  }
+
+  @media (max-width: 1023px) {
+    .floating-actions {
+      display: none !important;
+    }
+  }
+
+  .floating-actions {
+    transition: opacity var(--hover-out) ease;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .floating-actions.is-scrolled {
+    opacity: 0.75;
+    pointer-events: auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .floating-actions.is-scrolled:hover {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+    }
+  }
+  /* Global: CopyLinkButton's button shares the look from its own scope. */
+  :global(.floating-btn) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    background: var(--c-bg);
+    border-radius: 999px;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :global(.floating-btn:hover) {
+      transition-duration: var(--hover-in);
+      background: #e7e7e7;
+    }
+    :global(html.dark .floating-btn:hover) {
+      transition-duration: var(--hover-in);
+      background: #1b1b1b;
+    }
+  }
+  .mobile-menu-btn {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    height: 3rem;
+    padding: 0 1.25rem;
+    border: 0;
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1;
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(125, 125, 125, 0.11);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition:
+      background-color var(--hover-out) ease,
+      transform var(--hover-out) var(--ease-out);
+    z-index: 201;
+  }
+  @media (min-width: 768px) {
+    .mobile-menu-btn {
+      display: none !important;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mobile-menu-btn:hover {
+      transition-duration: var(--hover-in);
+      background: rgba(125, 125, 125, 0.18);
+    }
+  }
+  .mobile-menu-btn:active {
+    background: rgba(125, 125, 125, 0.18);
+    transition-duration: var(--press);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-menu-btn:active {
+      transform: scale(0.97);
+    }
+  }
+</style>
+
+<script>
+  import type { SiteLogo } from '~/scripts/site-logo.ts'
+  import { scrollBehavior } from '~/scripts/dom.ts'
+  import { initMobileMenu } from '~/scripts/mobile-menu.ts'
+  import { isAnyModalOpen } from '~/scripts/modal-stack.ts'
+  import '~/scripts/copy-link.ts'
+
+  function updateFloatingActions() {
+    const floating = document.querySelector<HTMLElement>('[data-floating-actions]')
+    if (!floating) return
+    // Behind a modal the group is transparent, unclickable and inert.
+    const scrolled = window.scrollY > 300 && !isAnyModalOpen()
+    floating.classList.toggle('is-scrolled', scrolled)
+    // One switch for all three channels. The CSS hides the bar from sight and
+    // from the pointer; `inert` is what also takes it out of the tab order and
+    // out of the accessibility tree. `aria-hidden` alone would leave focusable
+    // buttons inside a hidden subtree (invisible tab stops, an
+    // `aria-hidden-focus` violation); `inert` subsumes it, so there is
+    // deliberately no `aria-hidden` here or in the markup.
+    floating.inert = !scrolled
+  }
+  window.addEventListener('scroll', updateFloatingActions, { passive: true })
+  document.addEventListener('modal:change', updateFloatingActions)
+
+  updateFloatingActions()
+
+  document.querySelectorAll<HTMLButtonElement>('[data-scroll-top]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: scrollBehavior() })
+    })
+  })
+
+  function initHeader(header: HTMLElement) {
+    const logoLink = header.querySelector<HTMLElement>('[data-logo-link]')
+    const logo = logoLink?.querySelector<SiteLogo>('site-logo')
+    // Mouse and pen hover replay the mark; touch does not, and focus only
+    // when it is keyboard focus.
+    logoLink?.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'touch') logo?.replay()
+    })
+    logoLink?.addEventListener('focus', () => {
+      if (logoLink.matches(':focus-visible')) logo?.replay()
+    })
+    initMobileMenu(header, logoLink)
+  }
+  document.querySelectorAll<HTMLElement>('[data-site-header]').forEach(initHeader)
+</script>

@@ -1,0 +1,12 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+// The footer is purely decorative today, but it is rendered per locale and
+// `locale` is passed in; keep the prop typed so a future localised line has it.
+interface Props {
+  locale: SupportedLocale
+}
+---
+
+<div class="mt-10 mb-6 prose m-auto flex">
+  <div class="flex-auto"></div>
+</div>

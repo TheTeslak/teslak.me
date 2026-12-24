@@ -1,0 +1,33 @@
+---
+// The voiceover's badge at the end of the article's meta line. It opens the
+// player under the header (ArticleAudio.astro, src/scripts/article-audio.ts);
+// styles are in src/styles/article-audio.css. A link to the file, so without
+// JavaScript the browser plays it itself.
+import MetaDot from './MetaDot.astro'
+
+interface Props {
+  href: string
+  duration?: string
+  /** The visible text when the duration is unknown, and the accessible name. */
+  label: string
+}
+const { href, duration, label } = Astro.props
+---
+
+{/* The separator is inside: it leaves together with the badge.
+    No prefetch: hovering would download the whole recording. */}
+<span class="article-audio-invite" data-audio-invite>
+  <MetaDot class="opacity-50" />
+  <a
+    href={href}
+    class="article-audio-badge"
+    data-audio-open
+    data-astro-prefetch="false"
+    aria-expanded="false"
+    aria-controls="article-audio"
+    aria-label={duration ? `${label} ${duration}` : undefined}
+  >
+    <span class="article-audio-badge-icon i-ri-headphone-line" aria-hidden="true"></span>
+    <span class="article-audio-badge-text">{duration || label}</span>
+  </a>
+</span>

@@ -1,532 +1,634 @@
-.dark .shiki,
-.dark .shiki span {
-  color: var(--s-dark, inherit);
-  --twoslash-popup-bg: #191919;
-  --twoslash-border-color: #8884;
-}
-.dark .shiki {
-  background-color: #0e0e0e;
-}
+/* Rendered Markdown inside `.prose`: Shiki code blocks, images, heading copy links,
+   alerts and the table of contents. */
 
-html:not(.dark) .shiki {
-  background-color: #fafafa;
-}
-
-html:not(.dark) .shiki,
-html:not(.dark) .shiki span {
-  color: var(--s-light, inherit);
-  --twoslash-popup-bg: #fafafa;
-}
-
-.twoslash ul {
-  font-size: 1em !important;
-}
-
-.twoslash ul > li::before {
-  display: none;
-}
-
-.twoslash ul > li {
-  padding: 1px;
-  margin: 0;
-}
-
-.twoslash-query-presisted .twoslash-popup-info {
-  transform: translate(0, 1.6em);
-}
-
-/* Prose */
-.prose pre:not(.shiki) {
-  padding: 0;
-  margin: 0;
-  background: transparent;
-}
-
-.prose .shiki {
-  font-family: 'IBM Plex Mono', 'Input Mono', 'Fira Code', monospace;
-  font-size: 0.92em;
-  line-height: 1.4;
-  margin: 0.5em 0;
-}
-
-.prose img {
-  width: 100%;
-}
-
-.prose p > img,
-.prose > img {
-  display: block;
-  width: 100%;
-  --uno: rounded-xl;
-  margin: 1.75em 0;
-}
-
-.prose figure > img {
-  display: block;
-  width: 100%;
-  --uno: rounded-xl;
-  margin: 0;
-}
-
-/* MediaCard — card manages its own image styling */
-.prose .media-card img {
-  margin: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.prose figcaption {
-  margin-top: 0.75em;
-  font-size: 1rem;
-  line-height: 1.5;
-  color: var(--fg-light, #888);
-  text-align: center;
-}
-
-.prose {
-  --fg-light: #888;
-  --fg: #555;
-  --fg-deep: #222;
-  --fg-deeper: #000;
-
-  color: var(--fg);
-}
-
-.prose a {
-  font-weight: inherit;
-  text-decoration: none;
-  border-bottom: 1px solid rgba(125, 125, 125, 0.45);
-  transition:
-    border-color 0.3s ease-in-out,
-    color 0.3s ease-in-out;
-}
-
-.prose a:hover {
-  border-bottom: 1px solid var(--fg);
-}
-
-.prose a code {
-  color: inherit;
-}
-
-.prose hr {
-  width: 50px;
-  margin: 2em auto;
-  border: none;
-  height: 6px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='6' viewBox='0 0 50 6'%3E%3Ccircle cx='7' cy='3' r='3' fill='%23ddd'/%3E%3Ccircle cx='25' cy='3' r='3' fill='%23ddd'/%3E%3Ccircle cx='43' cy='3' r='3' fill='%23ddd'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-
-html.dark .prose hr {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='6' viewBox='0 0 50 6'%3E%3Ccircle cx='7' cy='3' r='3' fill='%232d2d2d'/%3E%3Ccircle cx='25' cy='3' r='3' fill='%232d2d2d'/%3E%3Ccircle cx='43' cy='3' r='3' fill='%232d2d2d'/%3E%3C/svg%3E");
-}
-
-html.dark .prose {
-  --fg-light: #888;
-  --fg: #bbb;
-  --fg-deep: #ddd;
-  --fg-deeper: #fff;
-}
-
-a.item {
-  transition: 0.2s all ease-out;
-  text-decoration: none;
-  border-bottom: none !important;
-  opacity: 0.6;
-}
-
-a.item:hover {
-  opacity: 1;
-}
-
-a.header-anchor {
-  float: left;
-  margin-top: 0.125em;
-  margin-left: -1.2em;
-  padding-right: 0.5em;
-  font-size: 0.85em;
-  opacity: 0;
-  text-decoration: none;
-  border: 0 !important;
-  transition: opacity 0.3s ease-in-out;
-}
-
-a.header-anchor:hover,
-a.header-anchor:focus {
-  text-decoration: none;
-}
-
-h1:hover .header-anchor,
-h1:focus .header-anchor,
-h2:hover .header-anchor,
-h2:focus .header-anchor,
-h3:hover .header-anchor,
-h3:focus .header-anchor,
-h4:hover .header-anchor,
-h4:focus .header-anchor,
-h5:hover .header-anchor,
-h5:focus .header-anchor,
-h6:hover .header-anchor,
-h6:focus .header-anchor {
-  opacity: 0.75;
-}
-
-/* Heading copy-link interaction */
-.prose h1[id],
-.prose h2[id],
-.prose h3[id],
-.prose h4[id],
-.prose h5[id],
-.prose h6[id] {
-  cursor: pointer;
-  position: relative;
-  transition: color 0.3s ease-in-out;
-  width: fit-content;
-  max-width: 100%;
-}
-
-.prose h1.is-multiline[id],
-.prose h2.is-multiline[id],
-.prose h3.is-multiline[id],
-.prose h4.is-multiline[id],
-.prose h5.is-multiline[id],
-.prose h6.is-multiline[id] {
-  width: 100%;
-}
-
-.prose h1[id]:hover,
-.prose h2[id]:hover,
-.prose h3[id]:hover,
-.prose h4[id]:hover,
-.prose h5[id]:hover,
-.prose h6[id]:hover,
-.prose h1[id]:focus-visible,
-.prose h2[id]:focus-visible,
-.prose h3[id]:focus-visible,
-.prose h4[id]:focus-visible,
-.prose h5[id]:focus-visible,
-.prose h6[id]:focus-visible {
-  color: var(--fg-deeper);
-}
-
-/* Keep keyboard focus visible without a surrounding outline. */
-.prose h1[id]:focus-visible,
-.prose h2[id]:focus-visible,
-.prose h3[id]:focus-visible,
-.prose h4[id]:focus-visible,
-.prose h5[id]:focus-visible,
-.prose h6[id]:focus-visible {
-  outline: none;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
-}
-
-/* Heading copy feedback */
-.prose h1[id]::after,
-.prose h2[id]::after,
-.prose h3[id]::after,
-.prose h4[id]::after,
-.prose h5[id]::after,
-.prose h6[id]::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  left: calc(100% + 0.3em);
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 1em;
-  font-weight: 400;
-  line-height: 1.25;
-  color: rgb(145, 145, 155);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease-in-out;
-  white-space: nowrap;
-}
-
-/* On desktop: when a heading wraps into 2-3 lines, display feedback inline right after the last word */
-@media (min-width: 768px) {
-  .prose h1.is-multiline[id]::after,
-  .prose h2.is-multiline[id]::after,
-  .prose h3.is-multiline[id]::after,
-  .prose h4.is-multiline[id]::after,
-  .prose h5.is-multiline[id]::after,
-  .prose h6.is-multiline[id]::after {
-    position: static;
-    display: inline-block;
-    margin-left: 0.3em;
-    transform: none;
-    vertical-align: baseline;
+/* Cascade layer `prose`: see src/styles/layers.css. */
+@layer prose {
+  .dark .shiki,
+  .dark .shiki span,
+  .dark .astro-code,
+  .dark .astro-code span {
+    color: var(--shiki-dark, inherit) !important;
   }
-}
+  .dark .shiki,
+  .dark .astro-code {
+    background-color: #0e0e0e !important;
+  }
 
-@media (hover: hover) {
-  .prose h1[id]:hover::after,
-  .prose h2[id]:hover::after,
-  .prose h3[id]:hover::after,
-  .prose h4[id]:hover::after,
-  .prose h5[id]:hover::after,
-  .prose h6[id]:hover::after {
+  html:not(.dark) .shiki,
+  html:not(.dark) .astro-code {
+    background-color: #fafafa !important;
+  }
+
+  html:not(.dark) .shiki,
+  html:not(.dark) .shiki span,
+  html:not(.dark) .astro-code,
+  html:not(.dark) .astro-code span {
+    color: var(--shiki-light, inherit) !important;
+  }
+
+  /* Prose */
+  .prose pre:not(.shiki):not(.astro-code) {
+    padding: 0;
+    margin: 0;
+    background: transparent;
+  }
+
+  .prose .shiki,
+  .prose .astro-code {
+    font-family: 'IBM Plex Mono', 'Input Mono', 'Fira Code', monospace;
+    font-size: 0.92em;
+    line-height: 1.4;
+    margin: 0.5em 0;
+  }
+
+  /* Rounded corners on block images only, no shadow, and no radius on every
+     other image in prose. */
+  .prose img {
+    width: 100%;
+  }
+
+  .prose p > img,
+  .prose > img {
+    display: block;
+    width: 100%;
+    border-radius: var(--radius-block);
+    margin: 1.75em 0;
+  }
+
+  .prose figure > img {
+    display: block;
+    width: 100%;
+    border-radius: var(--radius-block);
+    margin: 0;
+  }
+
+  .prose figure.img-wide {
+    width: 100%;
+  }
+
+  @media (min-width: 1024px) {
+    .prose figure.img-wide {
+      width: 120%;
+      max-width: none;
+      margin-left: -10%;
+      margin-right: -10%;
+    }
+  }
+
+  /* MediaCard — card manages its own image styling */
+  .prose .media-card img {
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .prose figcaption {
+    margin-top: 0.75em;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--fg-light, #888);
+    text-align: center;
+  }
+
+  .prose .muted {
+    opacity: 0.7;
+  }
+
+  .prose {
+    --fg-light: #888;
+    --fg: #555;
+    --fg-deep: #222;
+    --fg-deeper: #000;
+
+    color: var(--fg);
+  }
+
+  .prose a {
+    font-weight: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(125, 125, 125, 0.45);
+    transition:
+      border-color var(--hover-out) ease,
+      color var(--hover-out) ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .prose a:hover {
+      border-bottom-color: var(--fg);
+      transition-duration: var(--hover-in);
+    }
+  }
+
+  /* An ArticleLinks card is itself a link. A search result contains links.
+     Both surfaces outrank the inline-link border and transition above. */
+  .prose :is(.article-link-card, .search-result-card) {
+    border: 1px solid rgba(125, 125, 125, 0.25);
+    border-radius: var(--radius-block);
+    transition-property: opacity, background-color, border-color;
+    transition-duration: var(--hover-out);
+    transition-timing-function: ease;
+  }
+  .prose .article-link-card {
+    opacity: 0.9;
+  }
+  .prose .search-result-card {
+    opacity: 0.65;
+  }
+  .dark .prose :is(.article-link-card, .search-result-card) {
+    border-color: rgba(125, 125, 125, 0.4);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .prose :is(.article-link-card, .search-result-card):hover {
+      opacity: 1;
+      border-color: rgba(125, 125, 125, 0.35);
+      background-color: rgba(125, 125, 125, 0.06);
+      transition-duration: var(--hover-in);
+    }
+    .dark .prose :is(.article-link-card, .search-result-card):hover {
+      border-color: rgba(125, 125, 125, 0.5);
+      background-color: rgba(125, 125, 125, 0.08);
+    }
+  }
+  .prose .article-link-card:focus-visible,
+  .prose .search-result-card:has(:focus-visible) {
     opacity: 1;
+    transition: none;
   }
-}
 
-.prose h1[id]:focus-visible::after,
-.prose h2[id]:focus-visible::after,
-.prose h3[id]:focus-visible::after,
-.prose h4[id]:focus-visible::after,
-.prose h5[id]:focus-visible::after,
-.prose h6[id]:focus-visible::after {
-  opacity: 1;
-}
+  .prose a code {
+    color: inherit;
+  }
 
-/* Leave the full text width available on narrow screens and rely on the toast notification */
-@media (max-width: 767px) {
+  .prose hr {
+    width: 50px;
+    margin: 2em auto;
+    border: none;
+    height: 6px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='6' viewBox='0 0 50 6'%3E%3Ccircle cx='7' cy='3' r='3' fill='%23ddd'/%3E%3Ccircle cx='25' cy='3' r='3' fill='%23ddd'/%3E%3Ccircle cx='43' cy='3' r='3' fill='%23ddd'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  html.dark .prose hr {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='6' viewBox='0 0 50 6'%3E%3Ccircle cx='7' cy='3' r='3' fill='%232d2d2d'/%3E%3Ccircle cx='25' cy='3' r='3' fill='%232d2d2d'/%3E%3Ccircle cx='43' cy='3' r='3' fill='%232d2d2d'/%3E%3C/svg%3E");
+  }
+
+  html.dark .prose {
+    --fg-light: #888;
+    --fg: #bbb;
+    --fg-deep: #ddd;
+    --fg-deeper: #fff;
+  }
+
+  .prose a.item {
+    transition: opacity var(--hover-out) ease;
+    text-decoration: none;
+    border-bottom: none !important;
+    opacity: 0.6;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .prose a.item:hover {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+    }
+  }
+  .prose a.item:focus-visible {
+    opacity: 1;
+    transition: none;
+  }
+  a.header-anchor {
+    float: left;
+    margin-top: 0.125em;
+    margin-left: -1.2em;
+    padding-right: 0.5em;
+    font-size: 0.85em;
+    opacity: 0;
+    text-decoration: none;
+    border: 0 !important;
+    transition: opacity var(--hover-out) ease;
+  }
+
+  a.header-anchor::before {
+    content: '#';
+  }
+
+  a.header-anchor:hover,
+  a.header-anchor:focus {
+    text-decoration: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(h1, h2, h3, h4, h5, h6):hover .header-anchor {
+      opacity: 0.75;
+      transition-duration: var(--hover-in);
+    }
+  }
+  :is(h1, h2, h3, h4, h5, h6):focus-within .header-anchor {
+    opacity: 0.75;
+    transition: none;
+  }
+
+  /* Heading copy-link interaction */
+  .prose h1[id],
+  .prose h2[id],
+  .prose h3[id],
+  .prose h4[id],
+  .prose h5[id],
+  .prose h6[id] {
+    cursor: pointer;
+    position: relative;
+    transition: color var(--hover-out) ease;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .prose h1.is-multiline[id],
+  .prose h2.is-multiline[id],
+  .prose h3.is-multiline[id],
+  .prose h4.is-multiline[id],
+  .prose h5.is-multiline[id],
+  .prose h6.is-multiline[id] {
+    width: 100%;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .prose :is(h1, h2, h3, h4, h5, h6)[id]:hover {
+      color: var(--fg-deeper);
+      transition-duration: var(--hover-in);
+    }
+  }
+  /* Keep keyboard focus visible without a surrounding outline. */
+  .prose :is(h1, h2, h3, h4, h5, h6)[id]:focus-visible {
+    transition: none;
+    color: var(--fg-deeper);
+    outline: none;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  /* Heading copy feedback */
   .prose h1[id]::after,
   .prose h2[id]::after,
   .prose h3[id]::after,
   .prose h4[id]::after,
   .prose h5[id]::after,
   .prose h6[id]::after {
-    display: none !important;
+    content: attr(data-tooltip);
+    position: absolute;
+    left: calc(100% + 0.3em);
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1em;
+    font-weight: 400;
+    line-height: 1.25;
+    color: rgb(145, 145, 155);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--hover-out) ease;
+    white-space: nowrap;
   }
-}
 
-.prose blockquote {
-  font-weight: normal;
-  font-style: normal;
-  line-height: 1.6em;
-  padding: 0.5em 1em;
-  margin-left: -1.1em;
-}
+  /* On desktop: when a heading wraps into 2-3 lines, display feedback inline right after the last word */
+  @media (min-width: 768px) {
+    .prose h1.is-multiline[id]::after,
+    .prose h2.is-multiline[id]::after,
+    .prose h3.is-multiline[id]::after,
+    .prose h4.is-multiline[id]::after,
+    .prose h5.is-multiline[id]::after,
+    .prose h6.is-multiline[id]::after {
+      position: static;
+      display: inline-block;
+      margin-left: 0.3em;
+      transform: none;
+      vertical-align: baseline;
+    }
+  }
 
-.prose blockquote > * {
-  opacity: 0.7;
-}
+  @media (hover: hover) and (pointer: fine) {
+    .prose h1[id]:hover::after,
+    .prose h2[id]:hover::after,
+    .prose h3[id]:hover::after,
+    .prose h4[id]:hover::after,
+    .prose h5[id]:hover::after,
+    .prose h6[id]:hover::after {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+    }
+  }
 
-.prose blockquote > :first-child {
-  margin-top: 0;
-}
+  .prose h1[id]:focus-visible::after,
+  .prose h2[id]:focus-visible::after,
+  .prose h3[id]:focus-visible::after,
+  .prose h4[id]:focus-visible::after,
+  .prose h5[id]:focus-visible::after,
+  .prose h6[id]:focus-visible::after {
+    opacity: 1;
+  }
 
-.prose blockquote > :last-child {
-  margin-bottom: 0;
-}
+  /* Leave the full text width available on narrow screens and rely on the toast notification */
+  @media (max-width: 767px) {
+    .prose h1[id]::after,
+    .prose h2[id]::after,
+    .prose h3[id]::after,
+    .prose h4[id]::after,
+    .prose h5[id]::after,
+    .prose h6[id]::after {
+      display: none !important;
+    }
+  }
 
-.prose blockquote p:first-of-type::before {
-  content: none;
-}
+  .prose blockquote {
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1.6em;
+    padding: 0.5em 1em;
+    margin-left: -1.1em;
+  }
 
-.prose blockquote p:first-of-type::after {
-  content: none;
-}
+  .prose blockquote > * {
+    opacity: 0.7;
+  }
 
-/* GitHub Alerts Custom Spacing */
-.prose .markdown-alert {
-  padding-top: 0.9em;
-  padding-bottom: 0.5em;
-}
+  .prose blockquote > :first-child {
+    margin-top: 0;
+  }
 
-.prose .markdown-alert .markdown-alert-title {
-  margin-bottom: 0.6em;
-}
+  .prose blockquote > :last-child {
+    margin-bottom: 0;
+  }
 
-.prose .markdown-alert .markdown-alert-title + * {
-  margin-top: 0;
-}
+  .prose blockquote p:first-of-type::before {
+    content: none;
+  }
 
-.prose s {
-  opacity: 0.5;
-}
+  .prose blockquote p:first-of-type::after {
+    content: none;
+  }
 
-.prose em {
-  color: var(--fg-deep);
-}
+  /* Alerts emitted by remark-github-blockquote-alert. */
+  .prose .markdown-alert {
+    position: relative;
+    margin: 1.6em 0;
+  }
 
-.table-of-contents {
-  display: none;
-}
+  /* A pale wash by default. Optional looks come from remark-alert-looks.ts. */
+  .prose .markdown-alert:not(.alert-gloss, .alert-rubric, .alert-cartouche) {
+    padding: 1em 1.15em;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--alert) 9%, transparent);
+  }
 
-.table-of-contents-anchor {
-  --uno: 'mx2 w-7 h-7 text-lg flex items-center justify-center bg-base rounded text-hex-8887 border border-base shadow md:border-transparent md:shadow-none transition duration-400';
-}
+  .markdown-alert > :first-child {
+    margin-top: 0;
+  }
 
-.table-of-contents > ul {
-  text-overflow: ellipsis;
-  height: 100%;
-  overflow-y: auto;
-  --uno: rounded op0 mt-1 pb-5 transition duration-700;
-}
+  .markdown-alert > :last-child {
+    margin-bottom: 0;
+  }
 
-*:hover > .table-of-contents > .table-of-contents-anchor,
-.toc-always-on .table-of-contents > .table-of-contents-anchor {
-  --uno: text-inherit;
-}
+  .prose .markdown-alert .markdown-alert-title {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.6em;
+    color: var(--alert);
+    font-weight: 500;
+    line-height: 1;
+  }
 
-.toc-always-on .table-of-contents > ul {
-  opacity: 0.6;
-}
+  .prose .markdown-alert .markdown-alert-title + * {
+    margin-top: 0;
+  }
 
-*:hover > .table-of-contents > ul {
-  opacity: 0.75;
-}
+  .markdown-alert .markdown-alert-title .octicon {
+    display: inline-block;
+    margin-right: 0.5rem;
+    overflow: visible !important;
+    vertical-align: text-bottom;
+    fill: currentColor;
+  }
 
-.table-of-contents ul > li::before {
-  display: none;
-}
+  :root {
+    --color-note: #0969da;
+    --color-tip: #1a7f37;
+    --color-warning: #9a6700;
+    --color-caution: #d1242f;
+    --color-important: #8250df;
+  }
 
-.table-of-contents ul > li {
-  padding-left: 0.8rem;
-  line-height: 1.5em;
-  margin-top: 0.5em;
-}
+  .dark {
+    --color-note: #2f81f7;
+    --color-tip: #3fb950;
+    --color-warning: #d29922;
+    --color-caution: #f85149;
+    --color-important: #a371f7;
+  }
 
-.table-of-contents ul > li > a {
-  --uno: op75 hover-op100 transition;
-}
+  .markdown-alert-note {
+    --alert: var(--color-note);
+  }
 
-.code-wrap .line {
-  white-space: break-spaces;
-}
+  .markdown-alert-tip {
+    --alert: var(--color-tip);
+  }
 
-.markdown-magic-link {
-  display: inline-flex;
-  align-items: center;
-  background: #8882;
-  transform: translateY(3px);
-  line-height: 100%;
-  color: var(--fg-light) !important;
-  --uno: gap-1 transition rounded px1.5 py1 important-border-0 font-condensed;
-}
+  .markdown-alert-important {
+    --alert: var(--color-important);
+  }
 
-.markdown-magic-link:hover {
-  background: #8883;
-  color: var(--fg) !important;
-}
+  .markdown-alert-warning {
+    --alert: var(--color-warning);
+  }
 
-.markdown-magic-link-image {
-  display: inline-block;
-  height: 1.1em;
-  width: 1.1em;
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-position: center;
-  border-radius: 2px;
-}
+  .markdown-alert-caution {
+    --alert: var(--color-caution);
+  }
 
-.markdown-magic-link.markdown-magic-link-github-at {
-  transform: translateY(6px);
-  --uno: pl0 py0 pr2 ml0.5 text-sm gap-1.2 rounded-full;
-}
+  /* Gloss: the icon alone in the margin, the text in the alert's colour. */
+  .prose .alert-gloss {
+    padding-left: 30px;
+    color: color-mix(in srgb, var(--alert) 78%, var(--fg-deep));
+  }
 
-.markdown-magic-link.markdown-magic-link-github-at .markdown-magic-link-image {
-  height: 1.6em;
-  width: 1.6em;
-  border-radius: 50%;
-}
+  /*
+   * As tall as one line of the text, so the icon centres on the first line at
+   * any text size. The word is clipped, not removed: a screen reader still
+   * says which kind of alert this is.
+   */
+  .prose .alert-gloss .markdown-alert-title {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 18px;
+    height: 1lh;
+    margin: 0;
+    overflow: hidden;
+    line-height: inherit;
+    white-space: nowrap;
+  }
 
-.muted {
-  opacity: 0.7;
-}
+  .prose .alert-gloss .octicon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
 
-/* Spoiler / collapsible blocks (shared by <Spoiler> component and sources-block) */
-.spoiler {
-  background: rgba(125, 125, 125, 0.08);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-radius: 0.5rem;
-  margin: 1.25em 0;
-  overflow: hidden;
-  transition:
-    border-radius 0.25s ease,
-    background 0.2s ease;
-}
+  @media (min-width: 1024px) {
+    /* Inside a list or a spoiler there is no margin to hang in. */
+    .prose .alert-gloss:not(:is(li, details, blockquote) *) {
+      padding-left: 0;
+    }
 
-.spoiler-summary {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.7em 1em;
-  cursor: pointer;
-  font-size: inherit;
-  font-weight: 500;
-  color: var(--fg-deep);
-  user-select: none;
-  list-style: none;
-  transition: background 0.2s ease;
-}
+    .prose .alert-gloss:not(:is(li, details, blockquote) *) .markdown-alert-title {
+      left: -34px;
+    }
+  }
 
-.spoiler-summary::-webkit-details-marker {
-  display: none;
-}
+  /* Rubric: a small label that opens the first line. */
+  .prose .alert-rubric {
+    display: flow-root;
+  }
 
-/* When closed, only the summary gets the hover background */
-.spoiler-summary:hover {
-  background: rgba(125, 125, 125, 0.08);
-}
+  /* The negative margin keeps the float within one line, or the second is indented too. */
+  .prose .alert-rubric .markdown-alert-title {
+    float: left;
+    /* Centred on the line: its height in this font size, less the label's own 1.7em. */
+    margin: calc((var(--p-lh) / 0.8 - 1.7) * 0.5em) 0.7em -0.6em 0;
+    padding: 0.1em 0.6em;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--alert) 15%, transparent);
+    font-size: 0.8em;
+    line-height: 1.5;
+  }
 
-/* When open and hovering on the summary, highlight the entire spoiler */
-.spoiler[open]:has(> .spoiler-summary:hover) {
-  background: rgba(125, 125, 125, 0.14);
-}
+  .prose .alert-rubric .octicon {
+    display: none;
+  }
 
-/* Suppress the summary's own hover background when open to avoid double layer */
-.spoiler[open] > .spoiler-summary:hover {
-  background: transparent;
-}
+  /*
+   * Cartouche: a thin frame with the title in a gap of its top line. The gap is
+   * real, not a patch of page colour, since the background art shows behind the
+   * text: the title row draws the top line and corners, `::before` the rest.
+   */
+  .prose .alert-cartouche {
+    --line: 1px solid color-mix(in srgb, var(--alert) 50%, transparent);
+    margin-top: 2em;
+    padding: 0 1.15em 1em;
+  }
 
-.spoiler-arrow {
-  font-size: 1.15em;
-  opacity: 0.5;
-  flex-shrink: 0;
-  transition:
-    transform 0.25s ease,
-    opacity 0.25s ease;
-}
+  .prose .alert-cartouche::before {
+    content: '';
+    position: absolute;
+    inset: 10px 0 0;
+    border: var(--line);
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    pointer-events: none;
+  }
 
-.spoiler[open] > .spoiler-summary .spoiler-arrow {
-  transform: rotate(90deg);
-  opacity: 0.8;
-}
+  .prose .alert-cartouche .markdown-alert-title {
+    height: 20px;
+    margin: 0 -1.15em 0.1em;
+    transform: translateY(-10px);
+  }
 
-.spoiler-content {
-  padding: 0 1em 0.8em;
-  font-size: inherit;
-  color: var(--fg);
-  overflow: hidden;
-}
+  .prose .alert-cartouche .markdown-alert-title::before,
+  .prose .alert-cartouche .markdown-alert-title::after {
+    content: '';
+    box-sizing: border-box;
+    align-self: flex-end;
+    height: 10px;
+    border-top: var(--line);
+  }
 
-.spoiler-content > *:first-child {
-  margin-top: 0;
-}
+  .prose .alert-cartouche .markdown-alert-title::before {
+    width: 14px;
+    margin-right: 8px;
+    border-left: var(--line);
+    border-top-left-radius: 10px;
+  }
 
-.spoiler-content > *:last-child {
-  margin-bottom: 0;
-}
+  .prose .alert-cartouche .markdown-alert-title::after {
+    flex: 1;
+    margin-left: 10px;
+    border-right: var(--line);
+    border-top-right-radius: 10px;
+  }
 
-/* Sources block — only overrides that differ from the base spoiler */
-.sources-block {
-  margin: 2em 0 0;
-}
+  .prose s {
+    opacity: 0.5;
+  }
 
-/* Shiki Transformers */
-.prose code .highlighted {
-  background-color: #8881;
-  width: calc(100% + 48px);
-  display: inline-block;
-  transition: background-color 0.5s;
-  margin: 0px -24px;
-  padding: 0px 24px;
-}
+  .prose em {
+    color: var(--fg-deep);
+  }
 
-.prose .shiki.has-highlighted .line:not(.highlighted) {
-  opacity: 0.75;
-}
+  .table-of-contents {
+    display: none;
+  }
 
-.prose .highlighted-word {
-  background-color: #8881;
-  border: 1px solid #8885;
-  padding: 1px 3px;
-  margin: -1px -3px;
-  border-radius: 4px;
+  .table-of-contents-anchor {
+    --uno: 'mx2 w-7 h-7 text-lg flex items-center justify-center bg-base rounded text-hex-8887 border border-base shadow md:border-transparent md:shadow-none';
+  }
+
+  .table-of-contents > ul {
+    text-overflow: ellipsis;
+    height: 100%;
+    overflow-y: auto;
+    --uno: rounded op0 mt-1 pb-5 transition duration-700;
+  }
+
+  *:hover > .table-of-contents > .table-of-contents-anchor,
+  .toc-always-on .table-of-contents > .table-of-contents-anchor {
+    --uno: text-inherit;
+  }
+
+  .toc-always-on .table-of-contents > ul {
+    opacity: 0.6;
+  }
+
+  *:hover > .table-of-contents > ul {
+    opacity: 0.75;
+  }
+
+  .table-of-contents ul > li::before {
+    display: none;
+  }
+
+  .table-of-contents ul > li {
+    padding-left: 0.8rem;
+    line-height: 1.5em;
+    margin-top: 0.5em;
+  }
+
+  .table-of-contents ul > li > a {
+    --uno: op75 hover-op100 transition;
+  }
+
+  .code-wrap .line {
+    white-space: break-spaces;
+  }
+
+  /* Shiki Transformers */
+  .prose code .highlighted {
+    background-color: #8881;
+    width: calc(100% + 48px);
+    display: inline-block;
+    transition: background-color 0.5s;
+    margin: 0px -24px;
+    padding: 0px 24px;
+  }
+
+  .prose .shiki.has-highlighted .line:not(.highlighted),
+  .prose .astro-code.has-highlighted .line:not(.highlighted) {
+    opacity: 0.75;
+  }
+
+  .prose .highlighted-word {
+    background-color: #8881;
+    border: 1px solid #8885;
+    padding: 1px 3px;
+    margin: -1px -3px;
+    border-radius: 4px;
+  }
 }

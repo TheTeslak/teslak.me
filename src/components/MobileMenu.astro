@@ -1,0 +1,220 @@
+---
+/**
+ * The phone menu panel: a disclosure, not a dialog. It pushes the page down,
+ * nothing is locked, and NavBar's `.mobile-menu-btn` (`aria-controls`)
+ * toggles it through src/scripts/mobile-menu.ts.
+ */
+import type { SupportedLocale } from '~/utils/i18n'
+import { localeConfig, makeT, supportedLocales } from '~/utils/i18n'
+import { isCurrentPage, localePath, setPathLocale } from '~/utils/locale-paths'
+import ThemeToggle from './ThemeToggle.astro'
+
+interface Props {
+  locale: SupportedLocale
+  currentPath: string
+  /** Locales this page exists in; see `Default.astro`. Omitted: all of them. */
+  pageLocales?: SupportedLocale[]
+  feedHref: string
+}
+const { locale, currentPath, pageLocales, feedHref } = Astro.props
+const t = makeT(locale)
+/** This page in `lang`, or `lang`'s home when the page was not built there. */
+const switchHref = (lang: SupportedLocale) =>
+  !pageLocales || pageLocales.includes(lang)
+    ? setPathLocale(currentPath, lang)
+    : localePath(lang, '')
+
+const links = [
+  { path: '', label: 'Teslak.Me' },
+  { path: '/notes', label: t('nav-blog') },
+  { path: '/now', label: t('nav-now') },
+  { path: '/projects', label: t('nav-projects') },
+  { path: '/photos', label: t('nav-photos') },
+]
+---
+
+<div class="mobile-menu-expander md:hidden" data-mobile-menu-expander inert aria-hidden="true">
+  <div class="mobile-menu-clip">
+    <div id="mobile-menu-panel" class="mobile-menu-panel">
+      <nav class="mobile-menu-links">
+        {links.map((link) => (
+          <a
+            href={localePath(locale, link.path)}
+            aria-current={isCurrentPage(currentPath, locale, link.path) ? 'page' : undefined}
+          >
+            {link.label}
+          </a>
+        ))}
+      </nav>
+      {/* One tap per language. Links, so switching works without
+          JavaScript; the cookie is set on click. */}
+      <div class="mobile-lang-row">
+        {supportedLocales.map((lang) => (
+          <a
+            class:list={['mobile-lang-btn', locale === lang && 'mobile-lang-btn-active']}
+            href={switchHref(lang)}
+            hreflang={localeConfig[lang].languageTag}
+            lang={localeConfig[lang].languageTag}
+            title={localeConfig[lang].nativeName}
+            aria-current={locale === lang ? 'true' : undefined}
+            data-mobile-lang={lang}
+          >
+            {lang.toUpperCase()}
+          </a>
+        ))}
+      </div>
+      <div class="mobile-menu-icons">
+        <a
+          href="https://t.me/"
+          target="_blank"
+          rel="noopener"
+          title="Telegram"
+          aria-label="Telegram"
+        >
+          <span class="i-mingcute-telegram-fill scale-110" aria-hidden="true"></span>
+        </a>
+        <a href={feedHref} target="_blank" title="RSS" aria-label="RSS">
+          <span class="i-ri-rss-fill" aria-hidden="true"></span>
+        </a>
+        <ThemeToggle locale={locale} />
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .mobile-menu-expander {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 200ms ease;
+    overflow-anchor: none;
+  }
+  .mobile-menu-expander.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .mobile-menu-clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .mobile-menu-panel {
+    padding: 1.5rem 2.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .mobile-menu-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .mobile-menu-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.35rem 0;
+    font-size: 2.3rem;
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.7;
+    transition: opacity var(--hover-out) ease;
+  }
+  .mobile-menu-links a[aria-current='page'] {
+    opacity: 1;
+  }
+
+  .mobile-lang-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-top: 2.3rem;
+    border-top: 1px solid rgba(125, 125, 125, 0.12);
+  }
+  .mobile-lang-btn {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 clamp(0px, 1.5vw, 14px);
+    white-space: nowrap;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(125, 125, 125, 0.11);
+    color: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mobile-menu-links a:hover {
+      opacity: 1;
+      transition-duration: var(--hover-in);
+    }
+    .mobile-lang-btn:not(.mobile-lang-btn-active):hover {
+      transition-duration: var(--hover-in);
+      background: rgba(125, 125, 125, 0.18);
+    }
+  }
+  .mobile-lang-btn-active {
+    font-weight: 700;
+    background: rgba(125, 125, 125, 0.26);
+  }
+  .mobile-lang-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  .mobile-menu-icons {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding-top: 0.75rem;
+  }
+  .mobile-menu-icons a,
+  .mobile-menu-icons :global(button) {
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    opacity: 0.55;
+    transition: opacity var(--hover-out) ease;
+    background: none;
+    border: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem;
+    font-size: 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mobile-menu-icons a:hover,
+    .mobile-menu-icons :global(button:hover) {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+    }
+  }
+  @media (min-width: 768px) {
+    .mobile-menu-expander {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-menu-expander {
+      transition: none;
+    }
+  }
+</style>

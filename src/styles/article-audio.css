@@ -1,0 +1,549 @@
+/*
+ * The article audio player. Every control is 44 × 44, and on narrow screens
+ * the row is a grid with the seek/speed controls on a second row. There is
+ * one player: it becomes `.article-audio-sticky` itself (with a placeholder
+ * holding its place in the flow — see article-audio.ts), so the sticky rules
+ * apply to the same element.
+ */
+
+/* Cascade layer `components`: see src/styles/layers.css. */
+@layer components {
+  /* The badge in the meta line, with the feel of `.mobile-menu-btn`. */
+  .article-audio-invite {
+    transition:
+      opacity 180ms ease,
+      visibility 0s 180ms;
+  }
+
+  /* Keeps its place: a badge alone on a wrapped line would otherwise pull the
+     page up while the player pushes it down. */
+  .article-audio-invite.is-leaving {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* The negative block margin cancels the padding, so the line stays as tall
+     as its text; the label, not the box, sits on the line's baseline, which
+     centres the pill on the neighbouring text in any font. */
+  .prose .article-audio-badge {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    margin-block: -0.3em;
+    /* A letter has a sidebearing and the pill's edge has none: this evens the
+       gaps on the two sides of the dot before it. */
+    margin-inline-start: 0.06em;
+    padding: 0.3em 0.65em;
+    border: 0;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    touch-action: manipulation;
+    /* The way out; `:hover` times the way in (`.pill-button`). */
+    transition: background-color var(--hover-out) ease;
+  }
+
+  /* A 44px touch target around the small pill. */
+  .article-audio-badge::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  .article-audio-badge-text {
+    align-self: baseline;
+    opacity: 0.7;
+  }
+
+  .article-audio-badge-icon {
+    flex: none;
+    opacity: 0.7;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .prose .article-audio-badge:hover {
+      background: var(--pill-bg-hover);
+      transition-duration: var(--hover-in);
+    }
+  }
+
+  .prose .article-audio-badge:active,
+  .is-leaving .article-audio-badge {
+    background: var(--pill-bg-active);
+    transition-duration: var(--press);
+  }
+
+  .article-audio-badge:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  /* The player unfolds like the phone menu (MobileMenu.astro). */
+  .article-audio-reveal {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    outline: none;
+    transition:
+      grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 200ms ease;
+    overflow-anchor: none;
+  }
+
+  .article-audio-reveal.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .article-audio-clip {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Clipped only while it unfolds: focus rings reach outside the player. */
+  .is-open > .article-audio-clip {
+    overflow: visible;
+    animation: article-audio-unfold 280ms;
+  }
+
+  /* The gap to the text is padding here, not a margin on the player, so it
+     stays when the player leaves the flow as the sticky bar. */
+  .article-audio-slot {
+    padding-bottom: 2rem;
+  }
+
+  .article-audio-reveal:not(.is-open) .article-audio {
+    transform: translateY(-0.5rem);
+  }
+
+  @keyframes article-audio-unfold {
+    from,
+    to {
+      overflow: hidden;
+    }
+  }
+
+  .article-audio {
+    --article-audio-bg: rgba(125, 125, 125, 0.055);
+    --article-audio-control-bg: rgba(125, 125, 125, 0.11);
+    --article-audio-control-bg-hover: rgba(125, 125, 125, 0.18);
+    --article-audio-text-muted: rgba(125, 125, 125, 0.8);
+    display: block;
+    margin: 0;
+    /* Concentric with the round 44px buttons in its corners. */
+    border-radius: calc(22px + 0.65rem);
+    background: var(--article-audio-bg);
+    outline: none;
+    transition:
+      background 240ms ease,
+      box-shadow 240ms ease,
+      transform 300ms ease,
+      padding 300ms ease;
+  }
+
+  .article-audio:focus-visible,
+  .article-audio button:focus-visible,
+  .article-audio a:focus-visible,
+  .article-audio input:focus-visible {
+    outline: 2px solid rgba(125, 125, 125, 0.45);
+    outline-offset: 3px;
+  }
+
+  .article-audio-row {
+    min-height: 4rem;
+    padding: 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    transition:
+      min-height 300ms ease,
+      padding 300ms ease,
+      gap 300ms ease;
+  }
+
+  .article-audio audio {
+    display: none;
+  }
+
+  .article-audio-icon-button,
+  .article-audio-small-button,
+  .article-audio-speed-button {
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--article-audio-control-bg);
+    transition:
+      background-color var(--hover-out) ease,
+      opacity 240ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .article-audio-icon-button:hover,
+    .article-audio-small-button:hover,
+    .article-audio-speed-button:hover {
+      background: var(--article-audio-control-bg-hover);
+      transition-duration: var(--hover-in);
+    }
+  }
+
+  .article-audio-icon-button:active,
+  .article-audio-small-button:active,
+  .article-audio-speed-button:active {
+    background: var(--pill-bg-active);
+    transition-duration: var(--press);
+  }
+
+  .article-audio-icon-button {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    font-size: 1.1rem;
+    text-decoration: none !important;
+    border-bottom: none !important;
+  }
+
+  .article-audio-play {
+    font-size: 1.2rem;
+  }
+
+  .article-audio-small-button {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    font-size: 0.95rem;
+  }
+
+  .article-audio-speed-button {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  /* The close button exists only in the sticky bar. */
+  .article-audio:not(.article-audio-sticky) .article-audio-close {
+    display: none;
+  }
+
+  .article-audio-main {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .article-audio-meta,
+  .article-audio-timeline {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  /* Out-in fade for the swap between the title and the timeline (none on
+     first render). The script puts the leaving half into `is-fade-from`, hides
+     it once faded, then shows the entering half from `is-fade-from` and
+     removes it (`swapMain`). */
+  .article-audio-meta,
+  .article-audio-timeline {
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease;
+  }
+
+  .article-audio-meta.is-fade-from,
+  .article-audio-timeline.is-fade-from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+
+  .article-audio-meta[hidden],
+  .article-audio-timeline[hidden],
+  .article-audio [data-audio-duration][hidden],
+  .article-audio [data-audio-total][hidden],
+  .article-audio-spinner[hidden],
+  .article-audio-error[hidden] {
+    display: none;
+  }
+
+  .article-audio-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .article-audio-duration,
+  .article-audio-time {
+    flex: none;
+    color: var(--article-audio-text-muted);
+    font-size: 0.78rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .article-audio-progress {
+    --article-audio-progress: 0%;
+    width: 100%;
+    min-width: 3rem;
+    height: 1.4rem;
+    margin: 0;
+    cursor: pointer;
+    appearance: none;
+    background: transparent;
+    color: inherit;
+  }
+
+  .article-audio-progress::-webkit-slider-runnable-track {
+    height: 0.22rem;
+    border-radius: 999px;
+    background:
+      linear-gradient(currentColor, currentColor) 0 / var(--article-audio-progress) 100% no-repeat,
+      rgba(125, 125, 125, 0.2);
+  }
+
+  .article-audio-progress::-moz-range-track {
+    height: 0.22rem;
+    border-radius: 999px;
+    background: rgba(125, 125, 125, 0.2);
+  }
+
+  .article-audio-progress::-moz-range-progress {
+    height: 0.22rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .article-audio-progress::-webkit-slider-thumb {
+    width: 0.78rem;
+    height: 0.78rem;
+    margin-top: -0.28rem;
+    border: 0;
+    border-radius: 999px;
+    appearance: none;
+    background: currentColor;
+  }
+
+  .article-audio-progress::-moz-range-thumb {
+    width: 0.78rem;
+    height: 0.78rem;
+    border: 0;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .article-audio-controls {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-0.4rem);
+    transition:
+      max-width 260ms ease,
+      gap 260ms ease,
+      opacity 260ms ease,
+      transform 260ms ease;
+  }
+
+  .article-audio-controls.is-visible {
+    gap: 0.35rem;
+    max-width: 9rem;
+    opacity: 1;
+    overflow: visible;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+
+  .article-audio-warning {
+    margin: 0 1.25rem 0.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-light, #888);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .article-audio-warning .i-ri-alert-line {
+    font-size: 0.9em;
+    opacity: 0.8;
+  }
+
+  /* On error this paragraph replaces the player. */
+  .article-audio-error {
+    margin: 0;
+    color: var(--article-audio-text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.84rem;
+    background: rgba(125, 125, 125, 0.055);
+    border-radius: calc(22px + 0.65rem);
+    padding: 0.7rem 1.25rem;
+  }
+
+  .article-audio-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid rgba(125, 125, 125, 0.35);
+    border-top-color: currentColor;
+    border-radius: 999px;
+    animation: article-audio-spin 800ms linear infinite;
+  }
+
+  .article-audio-sticky {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    z-index: var(--z-audio-player, 150);
+    width: min(100vw - 1.5rem, 48rem);
+    margin: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-bottom-left-radius: 1.5rem;
+    border-bottom-right-radius: 1.5rem;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.08);
+    transform: translateX(-50%);
+  }
+
+  .article-audio-sticky .article-audio-row {
+    min-height: 3rem;
+    padding: 0.45rem;
+  }
+
+  /* The sticky bar is the row alone. */
+  .article-audio-sticky .article-audio-warning {
+    display: none;
+  }
+
+  /* The sticky bar's enter/leave, as two classes that article-audio.ts sets: `is-sticky-animating` carries the transition,
+     `is-sticky-from` the enter-from / leave-to state. */
+  .article-audio-sticky.is-sticky-animating {
+    transition:
+      opacity 260ms ease,
+      transform 300ms ease;
+  }
+
+  .article-audio-sticky.is-sticky-from {
+    opacity: 0;
+    transform: translate(-50%, -100%);
+  }
+
+  /* Never over a modal (the modal stack sets html[data-modal-open]). */
+  html[data-modal-open] .article-audio-sticky {
+    display: none;
+  }
+
+  @keyframes article-audio-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (max-width: 640px) {
+    /* The scrubber (or the title) over one row of controls. Every control is
+       there from the start, so nothing moves under the thumb when playback
+       begins, and Play takes whatever width the round buttons leave. */
+    .article-audio-row {
+      --article-audio-gap: clamp(4px, 2vw, 8px);
+      padding: 0.5rem;
+      display: grid;
+      grid-template-columns: minmax(44px, 1fr) auto auto auto;
+      gap: 0.25rem var(--article-audio-gap);
+    }
+
+    .article-audio-main {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      padding-inline: 0.75rem;
+    }
+
+    .article-audio-meta,
+    .article-audio-timeline {
+      min-height: 2.25rem;
+    }
+
+    .article-audio-meta {
+      justify-content: space-between;
+    }
+
+    .article-audio-progress {
+      height: 2.25rem;
+    }
+
+    /* The clock must not resize the scrubber every second. */
+    .article-audio-time {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .article-audio-play {
+      width: 100%;
+      background: var(--article-audio-control-bg-hover);
+    }
+
+    .article-audio-controls,
+    .article-audio-controls.is-visible {
+      gap: var(--article-audio-gap);
+      max-width: none;
+      overflow: visible;
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+    }
+
+    .article-audio-sticky {
+      left: 0;
+      right: 0;
+      width: auto;
+      transform: none;
+    }
+
+    .article-audio-sticky.is-sticky-from {
+      transform: translateY(-100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .article-audio-invite,
+    .prose .article-audio-badge,
+    .article-audio-reveal,
+    .article-audio,
+    .article-audio-row,
+    .article-audio-controls,
+    .article-audio-icon-button,
+    .article-audio-small-button,
+    .article-audio-speed-button,
+    .article-audio-sticky.is-sticky-animating,
+    .article-audio-meta,
+    .article-audio-timeline {
+      transition: none;
+    }
+
+    .is-open > .article-audio-clip,
+    .article-audio-spinner {
+      animation: none;
+    }
+  }
+}

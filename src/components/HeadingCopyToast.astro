@@ -1,0 +1,70 @@
+---
+/**
+ * Feedback for the heading copy-link (`src/scripts/heading-copy.ts`). It is
+ * rendered once, hidden, so the live region already exists when its text
+ * changes; the script fills it in and fades it (200 ms, from
+ * `translate(-50%, 0.5rem)`).
+ */
+---
+
+<div
+  class="heading-copy-toast"
+  data-heading-copy-toast
+  data-toast-state="out"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+  hidden
+>
+  <div class="i-ri-check-line text-emerald-400 mr-1.5 text-base shrink-0" data-toast-success></div>
+  <div
+    class="i-ri-error-warning-line text-amber-500 mr-1.5 text-base shrink-0"
+    data-toast-error
+    hidden
+  ></div>
+  <span data-toast-text></span>
+</div>
+
+<style is:global>
+  .heading-copy-toast {
+    position: fixed;
+    bottom: max(1.5rem, env(safe-area-inset-bottom, 1.5rem));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: var(--z-toast, 600);
+    max-width: calc(100vw - 2rem);
+    width: max-content;
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    background: rgba(24, 24, 27, 0.92);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: none;
+    transition:
+      opacity 200ms ease,
+      transform 200ms ease;
+  }
+  html.dark .heading-copy-toast {
+    background: rgba(244, 244, 245, 0.92);
+    color: #18181b;
+  }
+  .heading-copy-toast[data-toast-state='out'] {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+  }
+  .heading-copy-toast[hidden],
+  .heading-copy-toast [hidden] {
+    display: none;
+  }
+  @media print {
+    .heading-copy-toast {
+      display: none !important;
+    }
+  }
+</style>

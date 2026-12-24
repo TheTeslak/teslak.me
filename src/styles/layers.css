@@ -1,0 +1,31 @@
+/*
+ * The cascade order of every stylesheet on the site, declared once, here, in
+ * the first stylesheet of every page (src/styles/global.ts). Later layers win
+ * whatever the selector specificity, so who wins does not depend on which file
+ * happens to load first — and stylesheets can travel with their feature
+ * (Markdown renderers, the article player, the lazy photo viewer) without
+ * changing the result.
+ *
+ * - reset       the Tailwind reset, UnoCSS preflights and PhotoSwipe's own
+ *               stylesheet (photo-viewer-engine.ts) — the defaults the site
+ *               overrides;
+ * - utilities   UnoCSS utilities (uno.config.ts, `outputToCssLayers`);
+ * - base        main.css: tokens, page chrome, shared modal layers;
+ * - prose       `.prose` typography and everything rendered inside Markdown:
+ *               prose.css, markdown.css, mdx-components.css, post.css;
+ * - components  feature stylesheets: photos.css, article-audio.css,
+ *               photo-viewer.css.
+ *
+ * Utilities sit *below* the authored CSS on purpose: UnoCSS is the first
+ * stylesheet on every page, so an authored rule beats a utility of
+ * equal specificity (`.prose > :first-child { margin-top: 0 }` over `mt-10`,
+ * `.prose a` over `font-normal`). Putting utilities last would turn about
+ * forty of those outcomes around.
+ *
+ * Unlayered CSS beats every layer: the `<style>` blocks of .astro components
+ * stay unlayered, as they come after (or outrank) the global sheets. fonts.css holds only @font-face rules, which the cascade does not
+ * order, so it needs no layer.
+ */
+@layer reset, utilities, base, prose, components;
+
+@import '@unocss/reset/tailwind.css' layer(reset);

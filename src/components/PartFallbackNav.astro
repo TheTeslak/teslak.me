@@ -1,0 +1,36 @@
+---
+/**
+ * The way to the neighbouring parts while the page holds one of them: without
+ * JavaScript, or when the rest could not be loaded. compound.ts removes it.
+ */
+import type { Compound } from '~/content-model/site'
+import type { SupportedLocale } from '~/utils/i18n'
+import { makeT } from '~/utils/i18n'
+
+interface Props {
+  compound: Compound
+  slug: string
+  locale: SupportedLocale
+}
+const { compound, slug, locale } = Astro.props
+const t = makeT(locale)
+const whole = [compound.hub, ...compound.parts]
+const index = whole.findIndex((record) => record.slug === slug)
+const previous = whole[index - 1]
+const next = whole[index + 1]
+---
+
+<nav class="part-nav prose m-auto" aria-label={t('post-parts-contents')} data-part-fallback>
+  {previous && <a href={previous.path}>← {previous.title}</a>}
+  {next && <a href={next.path}>{next.title} →</a>}
+</nav>
+
+<style>
+  .part-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    margin-top: 2.5rem;
+  }
+</style>

@@ -1,0 +1,13 @@
+---
+// The separator of the article's meta line. Its gaps are one equal margin
+// (`.post-meta-dot` in post.css), not spaces: template whitespace is easily lost
+// and differs from side to side. So write it tight against what it separates;
+// a line may break after it, never before.
+interface Props {
+  class?: string
+}
+const { class: className } = Astro.props
+---
+
+<span class:list={['post-meta-dot', className]}>·</span>
+<wbr />

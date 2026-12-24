@@ -1,0 +1,68 @@
+---
+/**
+ * Copies the page's canonical URL; the label appears to confirm. Lives in
+ * the header's floating group (`.floating-btn`, NavBar.astro), which also
+ * owns its script import (src/scripts/copy-link.ts).
+ */
+import type { SupportedLocale } from '~/utils/i18n'
+import { makeT } from '~/utils/i18n'
+
+interface Props {
+  locale: SupportedLocale
+}
+const t = makeT(Astro.props.locale)
+// `aria-label` keeps the accessible name stable; without it the name would
+// be the visually hidden "copied" label. The title carries the state.
+---
+
+<button
+  type="button"
+  class="floating-btn copy-link-btn"
+  data-copy-link
+  title={t('action-copy-link')}
+  aria-label={t('action-copy-link')}
+  data-copied-title={t('state-link-copied')}
+>
+  <span class="i-ri-links-line shrink-0" aria-hidden="true"></span>
+  <span class="copy-label" data-copied-label>
+    {t('state-link-copied')}
+  </span>
+</button>
+
+<style>
+  .copy-link-btn {
+    overflow: hidden;
+    padding: 0;
+    transition:
+      background-color var(--hover-out) ease,
+      padding-inline var(--hover-out) ease;
+  }
+  .copy-link-btn.is-copied {
+    padding: 0 1rem 0 0.75rem;
+  }
+  .copy-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    transition:
+      opacity var(--hover-out) ease,
+      max-width var(--hover-out) ease,
+      margin-left var(--hover-out) ease;
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
+  }
+  .copy-link-btn.is-copied .copy-label {
+    max-width: 10rem;
+    margin-left: 0.5rem;
+    opacity: 1;
+    transition-duration: var(--hover-in);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .copy-link-btn,
+    .copy-label {
+      transition: none;
+    }
+  }
+</style>

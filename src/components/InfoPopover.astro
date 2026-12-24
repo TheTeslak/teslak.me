@@ -1,0 +1,55 @@
+---
+/**
+ * The same popover as `<Popover>` in content, for use in components.
+ *
+ * The markup is duplicated from `case 'popover'` in
+ * `src/markdown/components` on purpose: that renderer builds hast nodes
+ * inside a unified pipeline and cannot render an Astro component, and this
+ * component cannot be produced from hast. The two must stay in step —
+ * `src/scripts/popover.ts` and `mdx-components.css` assume this structure, and
+ * `tests/unit/markdown.test.ts` pins the rehype side of it.
+ */
+// The popover's styles are `<Popover>`'s (mdx-components.css); the component
+// brings them wherever it renders, Markdown or not.
+import '~/styles/mdx-components.css'
+
+interface Props {
+  /** Visible trigger text. */
+  trigger: string
+  /**
+   * Accessible name of the surface. Deliberately *not* put on the trigger as
+   * `aria-label`: that would override the visible "GPG?" with a different
+   * string, which is WCAG 2.5.3 (Label in Name) — voice control
+   * cannot activate a control by the words the reader can see. The trigger
+   * names itself from its text; the surface carries this as its region label
+   * and the trigger points at the body with `aria-describedby` when open.
+   */
+  label: string
+  /** Unique within the page — used for `aria-controls`. */
+  id: string
+  /** Dims the trigger. */
+  muted?: boolean
+  /**
+   * `inherit` (default) takes the surrounding text size;
+   * `prose` the prose body scale (`--p-fs`/`--p-lh`); `sm` 0.875rem/1.5.
+   * Same `size-*` class as content popovers get from rehype-components.
+   */
+  size?: 'inherit' | 'prose' | 'sm'
+}
+const { trigger, label, id, muted, size = 'inherit' } = Astro.props
+---
+
+<info-popover
+  class:list={['info-popover-root', muted && 'is-muted', size !== 'inherit' && `size-${size}`]}
+  data-label={label}
+>
+  <button type="button" class="info-popover-trigger" aria-expanded="false" aria-controls={id}>
+    <span>{trigger}</span>
+    <span class="popover-trigger-close-slot" aria-hidden="true">
+      <span class="i-ri-close-line popover-trigger-close-icon"></span>
+    </span>
+  </button>
+  <span class="info-popover-content" hidden>
+    <slot />
+  </span>
+</info-popover>

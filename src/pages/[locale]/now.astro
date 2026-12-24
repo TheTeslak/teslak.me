@@ -1,0 +1,52 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+import { render } from 'astro:content'
+import Default from '~/layouts/Default.astro'
+import { supportedLocales } from '~/utils/i18n'
+import { getStaticPage } from '~/utils/static-pages'
+import '~/styles/content.ts'
+
+export async function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }))
+}
+
+const { locale } = Astro.params as { locale: SupportedLocale }
+const entry = await getStaticPage(locale, 'now')
+const { Content } = await render(entry)
+const content = entry.data
+---
+
+<Default locale={locale} title={content.title} description={content.description} art={content.art}>
+  <div class="prose m-auto mb-8">
+    <h1 class="slide-enter-50 !mt-0 !mb-2.5">{content.display || content.title}</h1>
+  </div>
+  <div class="prose m-auto slide-enter-content">
+    <Content />
+  </div>
+</Default>
+
+<script>
+  import '~/scripts/content-components.ts'
+</script>
+
+<style is:global>
+  /* `<NowEntry>` is a Markdown component, so its styles share the `prose`
+     layer with the rest of the Markdown CSS and meet prose.css on specificity:
+     `.prose > :first-child` still takes the first entry's top margin
+     (src/styles/layers.css). */
+  @layer prose {
+    .now-entry {
+      margin-top: 2.5rem;
+    }
+    .now-entry-date {
+      display: block;
+      opacity: 0.5;
+    }
+    .now-entry-content > :first-child {
+      margin-top: 0;
+    }
+    .now-entry-content > :last-child {
+      margin-bottom: 0;
+    }
+  }
+</style>

@@ -1,0 +1,143 @@
+---
+/**
+ * The `/photos` gallery: a header row with
+ * the view toggle (left on mobile, centred on desktop) and the "UPD?" status
+ * popover (right), then every catalog photo as a grid.
+ *
+ * The grid markup is shared with `<PhotoShowcase>` (src/utils/photo-markup.ts);
+ * opening, prefetch and load/failure state are src/scripts/photo-triggers.ts.
+ * This component only owns the toggle.
+ */
+import type { SupportedLocale } from '~/utils/i18n'
+import { toHtml } from 'hast-util-to-html'
+import InfoPopover from '~/components/InfoPopover.astro'
+import { makeT } from '~/utils/i18n'
+import { renderPhotoGrid } from '~/utils/photo-markup'
+import { getPhotos } from '~/utils/photos'
+import '~/styles/photos.css'
+
+interface Props {
+  locale: SupportedLocale
+}
+const { locale } = Astro.props
+
+const t = makeT(locale)
+const viewCoverLabel = t('photos-view-cover')
+const viewContainLabel = t('photos-view-contain')
+// The catalogue string holds blank-line-separated paragraphs.
+const statusParagraphs = t('photos-status-text')
+  .split(/\n\s*\n/)
+  .map((paragraph) => paragraph.trim())
+
+// Catalog order is gallery order (photos/catalog.ts). Thumbnails in the grid,
+// originals in the viewer (`data-photo-full`).
+const grid = toHtml(renderPhotoGrid(getPhotos(), locale, { gallery: true }))
+---
+
+<div class="mt--4 md:mt--10 -mx-3 md:mx-0">
+  <div
+    class="relative flex items-center justify-between md:justify-center w-full max-w-500 mx-auto mb-6 z-10 slide-enter"
+    style="--enter-stage: 0;"
+  >
+    <button
+      type="button"
+      class="photo-toggle-btn group flex items-center gap-2 pl-0 pr-4 md:px-4 py-2 rounded-full op40 outline-none select-none cursor-pointer shrink-0 text-lg md:text-xl"
+      aria-label={viewContainLabel}
+      data-text-cover={viewCoverLabel}
+      data-text-contain={viewContainLabel}
+    >
+      <div class="photo-toggle-icon text-xl md:text-2xl i-ri-layout-masonry-line rotate-0"></div>
+      <span class="photo-toggle-text transition-opacity duration-200">{viewContainLabel}</span>
+    </button>
+
+    <div class="shrink-0 md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2 flex items-center">
+      <InfoPopover
+        trigger={t('photos-status-trigger')}
+        label={t('photos-status-label')}
+        id="photos-status"
+        size="prose"
+      >
+        {statusParagraphs.map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </InfoPopover>
+    </div>
+  </div>
+  <Fragment set:html={grid} />
+</div>
+
+<style>
+  .photo-toggle-btn {
+    border: none;
+    background: transparent;
+    color: inherit;
+    transition: opacity var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .photo-toggle-btn:hover {
+      opacity: 0.8;
+      transition-duration: var(--hover-in);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .photo-toggle-icon {
+      transition: transform 250ms var(--ease-out);
+    }
+  }
+</style>
+
+<script>
+  import '~/scripts/content-components.ts'
+
+  type View = 'cover' | 'contain'
+  const iconClasses: Record<View, string> = {
+    cover: 'i-ri-layout-masonry-line rotate-0',
+    contain: 'i-ri-grid-line rotate-180',
+  }
+
+  function readView(): View {
+    try {
+      const stored = localStorage.getItem('teslak-gallery-view')
+      if (stored === 'cover' || stored === 'contain') return stored
+    } catch {}
+    return 'cover'
+  }
+
+  function init() {
+    const grid = document.querySelector<HTMLElement>('[data-photo-gallery]')
+    const btn = document.querySelector<HTMLButtonElement>('.photo-toggle-btn')
+    const icon = btn?.querySelector<HTMLElement>('.photo-toggle-icon')
+    const textSpan = btn?.querySelector<HTMLElement>('.photo-toggle-text')
+    if (!grid || !btn || !icon || !textSpan) return
+
+    // Server-rendered from the `photos-view-*` keys; no hardcoded fallback.
+    const { textCover, textContain } = btn.dataset
+    if (!textCover || !textContain) return
+
+    let view = readView()
+    function apply() {
+      grid!.dataset.photoViewMode = view
+      icon!.className = `photo-toggle-icon text-xl md:text-2xl ${iconClasses[view]}`
+      // The button offers the other view.
+      const label = view === 'cover' ? textContain! : textCover!
+      textSpan!.textContent = label
+      btn!.setAttribute('aria-label', label)
+    }
+    apply()
+    btn.addEventListener('click', () => {
+      view = view === 'cover' ? 'contain' : 'cover'
+      try {
+        localStorage.setItem('teslak-gallery-view', view)
+      } catch {}
+      apply()
+    })
+    // A page restored from the back/forward cache missed a change made since.
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      view = readView()
+      apply()
+    })
+  }
+
+  init()
+</script>

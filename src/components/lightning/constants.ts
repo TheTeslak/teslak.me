@@ -1,3 +1,7 @@
+/**
+ * The bolt outline in its own SVG units (460 x 700), the side of the GPGPU
+ * textures (one particle per texel) and the pointer's push.
+ */
 export const LIGHTNING_POLYGON = [
   { x: 143.093, y: 700.000 },
   { x: 201.004, y: 374.419 },

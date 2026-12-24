@@ -1,0 +1,100 @@
+---
+/**
+ * One part of a compound article, or its opening: header and text. Rendered on
+ * the part's own page and, for the other parts' pages, in src/pages/parts;
+ * src/scripts/compound.ts joins them, so both must come out the same.
+ */
+import type { ContentRecord } from '~/content-model/record'
+import type { Compound } from '~/content-model/site'
+import type { SupportedLocale } from '~/utils/i18n'
+import { render } from 'astro:content'
+import PartsContents from '~/components/PartsContents.astro'
+import PostHeader from '~/components/PostHeader.astro'
+import { getContent } from '~/content-model/from-astro'
+import { partId } from '~/utils/compound'
+import { getLanguageTag, makeT } from '~/utils/i18n'
+
+interface Props {
+  compound: Compound
+  /** The hub or one of the parts, as `compound` holds it: its path is in `locale`. */
+  record: ContentRecord
+  locale: SupportedLocale
+}
+const { compound, record, locale } = Astro.props
+const { entryFor } = await getContent()
+const { data: fm } = entryFor(record)
+const { Content } = await render(entryFor(record))
+const t = makeT(locale)
+const isHub = record.slug === compound.hub.slug
+const number = compound.parts.findIndex((part) => part.slug === record.slug) + 1
+const isFallback = record.locale !== locale
+---
+
+<section
+  id={partId(record.slug)}
+  class="article-part"
+  aria-label={record.title}
+  data-part={record.slug}
+  data-path={record.path}
+  data-part-title={record.title}
+>
+  {!isHub && (
+    <p class="part-place prose m-auto">
+      <a href={compound.hub.path}>{compound.hub.title}</a>
+      <span>{t('post-part', { number, total: compound.parts.length })}</span>
+    </p>
+  )}
+  <PostHeader
+    data={fm}
+    duration={record.duration}
+    locale={locale}
+    isFallback={isFallback}
+    fallbackSourceLocale={isFallback ? record.locale : undefined}
+  />
+  <article
+    class:list={['prose m-auto', fm.class, fm.date && 'e-content']}
+    lang={getLanguageTag(fm.lang)}
+    data-hash-links
+  >
+    <Content />
+  </article>
+  {isHub && <PartsContents parts={compound.parts} locale={locale} />}
+</section>
+
+<style>
+  .article-part + .article-part {
+    margin-top: 6rem;
+  }
+  .part-place {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    margin-bottom: 0.5rem;
+    opacity: 0.6;
+  }
+  /* On the children: the column's width is in `ch` of its own font size. */
+  .part-place > * {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .part-place a {
+    color: inherit;
+  }
+  .article-part[data-joined] {
+    animation: part-join 250ms ease both;
+  }
+  /* The entrance belongs to a page that opens, not to text joined above the reader. */
+  .article-part[data-joined] :global([class*='slide-enter']) {
+    animation: none !important;
+  }
+  @keyframes part-join {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .article-part[data-joined] {
+      animation: none;
+    }
+  }
+</style>

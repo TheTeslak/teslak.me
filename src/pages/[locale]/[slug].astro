@@ -1,0 +1,25 @@
+---
+import type { InferGetStaticPropsType } from 'astro'
+import { getContent } from '~/content-model/from-astro'
+import ArticlePage from '~/layouts/ArticlePage.astro'
+
+export async function getStaticPaths() {
+  const { site } = await getContent()
+
+  // Physical translations — including hidden drafts, which keep their
+  // preview URL but never spread to other locales — then the cross-locale
+  // fallback aliases (unambiguous source: English preferred, otherwise a
+  // single routable translation; ambiguity throws).
+  // A slug that would shadow a site page never becomes a record (paths.ts).
+  return site
+    .routes('articles')
+    .map((route) => ({ params: { locale: route.locale, slug: route.slug }, props: route }))
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>
+
+const route = Astro.props
+const { entryFor } = await getContent()
+---
+
+<ArticlePage entry={entryFor(route.record)} route={route} />

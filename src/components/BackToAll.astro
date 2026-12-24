@@ -1,0 +1,58 @@
+---
+/**
+ * The end of an article: a button to the section's list, over specks that
+ * drift up from the bottom edge (src/scripts/back-to-all.ts). Takes the place
+ * of the layout's footer, whose bottom padding it fills.
+ */
+interface Props {
+  href: string
+  label: string
+}
+const { href, label } = Astro.props
+---
+
+<div class="back-to-all print:hidden" data-back-to-all>
+  <div class="prose m-auto">
+    <a href={href} class="pill-button back-to-all-link" data-back-to-all-link>
+      {label}
+    </a>
+  </div>
+</div>
+
+<style>
+  /* The same space above and below the button. `main` pads the page by 1.75rem
+     and 2.5rem, and the block before this one ends in a 2rem margin. */
+  .back-to-all {
+    --space: 12rem;
+    position: relative;
+    margin-inline: -1.75rem;
+    padding: calc(var(--space) - 2rem) 1.75rem calc(var(--space) - 2.5rem);
+  }
+  .back-to-all .back-to-all-link {
+    width: fit-content;
+    margin-inline: auto;
+    padding-inline: 0.875rem;
+  }
+  /* Taller than the block: awake, the specks climb behind the text above. */
+  .back-to-all > :global(art-orbit) {
+    position: absolute;
+    z-index: -1;
+    bottom: -2.5rem;
+    left: 0;
+    width: 100%;
+    height: 34rem;
+    pointer-events: none;
+  }
+  @media (max-width: 640px) {
+    .back-to-all {
+      --space: 10rem;
+    }
+    .back-to-all > :global(art-orbit) {
+      height: 30rem;
+    }
+  }
+</style>
+
+<script>
+  import '~/scripts/back-to-all.ts'
+</script>

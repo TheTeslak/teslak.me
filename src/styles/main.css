@@ -1,334 +1,273 @@
-:root {
-  --c-bg: #fff;
-  --color-text: #374151;
-  --color-text-muted: #6b7280;
-  --color-surface: var(--c-bg);
-  --color-border: rgb(125 125 125 / 0.15);
-  --color-hover: rgb(125 125 125 / 0.09);
-  --c-scrollbar: #ddd;
-  --c-scrollbar-hover: #bbb;
-  --photo-hover-shadow: 0 14px 30px rgb(15 23 42 / 0.09), 0 4px 12px rgb(15 23 42 / 0.05);
-  color-scheme: light;
+/*
+ * Site-wide base: colour and z-index tokens, page chrome, scrollbars, the
+ * modal fade, entrance animations and the theme-switch view transition.
+ */
 
-  /* Explicit layer tokens for modal & overlay orchestration */
-  --z-floating-action: 100;
-  --z-audio-player: 150;
-  --z-header: 200;
-  --z-modal-backdrop: 400;
-  --z-modal-sheet: 401;
-  --z-lightbox: 500;
-  --z-toast: 600;
-}
+/* Cascade layer `base`: see src/styles/layers.css. */
+@layer base {
+  :root {
+    --c-bg: #fff;
+    --color-text: #374151;
+    --color-text-muted: #6b7280;
+    --color-surface: var(--c-bg);
+    --color-border: rgb(125 125 125 / 0.15);
+    --color-hover: rgb(125 125 125 / 0.09);
+    --pill-bg: rgb(125 125 125 / 0.11);
+    --pill-bg-hover: rgb(125 125 125 / 0.18);
+    --pill-bg-active: rgb(125 125 125 / 0.26);
 
-.modal-layer {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal-backdrop);
-}
+    /* The resting selector times the return, :hover the approach. */
+    --hover-in: 160ms;
+    --hover-out: 250ms;
+    --press: 100ms;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 180ms ease;
-}
+    /* Corners by what a thing is: a control is fully round, a block of content
+       is softly rounded, an item sits inside a block a few pixels from its edge.
+       Word-sized marks, book covers and the audio player keep their own. */
+    --radius-control: 999px;
+    --radius-block: 1rem;
+    --radius-item: 0.75rem;
 
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-  opacity: 0;
-}
+    --c-scrollbar: #ddd;
+    --c-scrollbar-hover: #bbb;
+    --photo-hover-shadow: 0 14px 30px rgb(15 23 42 / 0.09), 0 4px 12px rgb(15 23 42 / 0.05);
+    color-scheme: light;
 
-@media (prefers-reduced-motion: reduce) {
-  .modal-fade-enter-active,
-  .modal-fade-leave-active {
-    transition: none;
+    /* Explicit layer tokens for modal & overlay orchestration */
+    --z-floating-action: 100;
+    --z-audio-player: 150;
+    --z-header: 200;
+    --z-modal-backdrop: 400;
+    --z-modal-sheet: 401;
+    --z-lightbox: 500;
+    --z-toast: 600;
   }
-}
 
-html {
-  background-color: var(--c-bg);
-  overflow-y: scroll;
-  overflow-x: clip;
-}
-
-body {
-  color: var(--color-text);
-}
-
-html.dark {
-  --c-bg: #0c0c0d;
-  --color-text: #e5e7eb;
-  --color-text-muted: #9ca3af;
-  --color-border: rgb(125 125 125 / 0.2);
-  --color-hover: rgb(125 125 125 / 0.14);
-  --c-scrollbar: #444;
-  --c-scrollbar-hover: #444;
-  --photo-hover-shadow: 0 16px 36px rgb(0 0 0 / 0.34), 0 4px 14px rgb(0 0 0 / 0.22);
-  color-scheme: dark;
-}
-
-.photo-hover {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-
-.photo-hover > img {
-  display: block;
-  position: relative;
-  z-index: 1;
-  transition:
-    transform 320ms ease,
-    box-shadow 320ms ease;
-  transform-origin: center center;
-  will-change: transform;
-}
-
-.photo-hover .photo-img {
-  display: block;
-  position: relative;
-  z-index: 1;
-  transform-origin: center center;
-  will-change: transform;
-  transition: box-shadow 320ms ease;
-}
-
-.photo-hover .photo-img.is-loaded {
-  transition:
-    transform 350ms cubic-bezier(0.25, 1, 0.5, 1),
-    box-shadow 320ms ease;
-}
-
-.photo-hover .photo-img.photo-view-cover {
-  transform: scale(var(--cover-scale, 1.4));
-}
-
-.photo-hover .photo-img.photo-view-contain {
-  transform: scale(1);
-}
-
-@media (hover: hover) {
-  .photo-hover:hover > img:not(.photo-img) {
-    transform: scale(1.027);
-    box-shadow: var(--photo-hover-shadow);
+  .modal-layer {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal-backdrop);
   }
-  .photo-hover:hover .photo-img.photo-view-cover {
-    transform: scale(calc(var(--cover-scale, 1.4) * 1.027));
-    box-shadow: var(--photo-hover-shadow);
+
+  /* Modal fade driven by a state attribute from the modal stack: render with
+     data-modal-state="closed", flip to "open" after a frame to fade in, and
+     back to "closed" (then remove on transitionend) to fade out. */
+  .modal-fade {
+    transition: opacity 180ms ease;
   }
-  .photo-hover:hover .photo-img.photo-view-contain {
-    transform: scale(1.027);
-    box-shadow: var(--photo-hover-shadow);
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .photo-hover > img,
-  .photo-hover .photo-img {
-    transition: none;
-  }
-}
-
-::selection {
-  background: #8884;
-}
-
-#nprogress {
-  pointer-events: none;
-}
-
-#nprogress .bar {
-  background: #888;
-  opacity: 0.75;
-  position: fixed;
-  z-index: 1031;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-}
-
-* {
-  scrollbar-color: var(--c-scrollbar) var(--c-bg);
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar:horizontal {
-  height: 6px;
-}
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-  background: var(--c-bg);
-  border-radius: 10px;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--c-scrollbar);
-  border-radius: 10px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--c-scrollbar-hover);
-}
-
-h2 + p > em:first-child {
-  opacity: 0.5;
-  display: block;
-  margin-top: -20px;
-  font-size: 0.9em;
-}
-
-.dark [img-light] {
-  display: none;
-}
-
-html:not(.dark) [img-dark] {
-  display: none;
-}
-
-@keyframes slide-enter {
-  0% {
-    transform: translateY(10px);
+  .modal-fade[data-modal-state='closed'] {
     opacity: 0;
   }
 
-  to {
-    transform: translateY(0);
-    opacity: 1;
+  @media (prefers-reduced-motion: reduce) {
+    .modal-fade {
+      transition: none;
+    }
+  }
+
+  html {
+    background-color: var(--c-bg);
+    overflow-y: scroll;
+    overflow-x: clip;
+  }
+
+  body {
+    /* Keep the body transparent: art lives at z-index -1 over the html canvas. */
+    background: transparent;
+    color: var(--color-text);
+  }
+
+  html.dark {
+    --c-bg: #0c0c0d;
+    --color-text: #e5e7eb;
+    --color-text-muted: #9ca3af;
+    --color-border: rgb(125 125 125 / 0.2);
+    --color-hover: rgb(125 125 125 / 0.14);
+    --c-scrollbar: #444;
+    --c-scrollbar-hover: #444;
+    --photo-hover-shadow: 0 16px 36px rgb(0 0 0 / 0.34), 0 4px 14px rgb(0 0 0 / 0.22);
+    color-scheme: dark;
+  }
+
+  .photo-hover {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .photo-hover > img {
+    display: block;
+    position: relative;
+    z-index: 1;
+    transition:
+      transform var(--hover-out) var(--ease-out),
+      box-shadow var(--hover-out) ease;
+    transform-origin: center center;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .photo-hover:hover > img {
+      transform: scale(1.027);
+      box-shadow: var(--photo-hover-shadow);
+    }
+  }
+
+  ::selection {
+    background: #8884;
+  }
+
+  * {
+    scrollbar-color: var(--c-scrollbar) var(--c-bg);
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar:horizontal {
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: var(--c-bg);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--c-scrollbar);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--c-scrollbar-hover);
+  }
+
+  h2 + p > em:first-child {
+    opacity: 0.5;
+    display: block;
+    margin-top: -20px;
+    font-size: 0.9em;
+  }
+
+  .dark [img-light] {
+    display: none;
+  }
+
+  html:not(.dark) [img-dark] {
+    display: none;
+  }
+
+  @keyframes slide-enter {
+    0% {
+      transform: translateY(4px);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Only the opening lines of short pages get a stagger. Article text is
+       immediately readable. Cap list delays even when a list spans years. */
+    html:not(.no-sliding) [slide-enter],
+    html:not(.no-sliding) .slide-enter,
+    html:not(.no-sliding) .slide-enter-content > :nth-child(-n + 3):not(:has(.table-of-contents)) {
+      --enter-stage: 0;
+      animation: slide-enter 250ms var(--ease-out) backwards;
+      animation-delay: clamp(0ms, calc(var(--enter-stage) * var(--enter-step, 60ms)), 120ms);
+    }
+
+    html:not(.no-sliding) .slide-enter-content > :nth-child(2) {
+      --enter-stage: 1;
+    }
+    html:not(.no-sliding) .slide-enter-content > :nth-child(3) {
+      --enter-stage: 2;
+    }
+  }
+
+  /* ---- Background art entrance ----
+     art-router.ts adds the class to the layout's `[data-art]` container on any
+     page with art, so it lives here and not with the article styles (post.css,
+     which keeps the `.title-pic-link` half of the reduced-motion rule). */
+  .art-enter {
+    position: relative;
+    z-index: -1;
+    animation: art-fade-in 0.8s ease forwards;
+  }
+  @keyframes art-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .art-enter {
+      animation: none;
+    }
+  }
+
+  /* Theme transition only (src/scripts/theme.ts sets the attribute for its
+     duration). Unscoped, these root rules would also match every page
+     navigation and cancel or invert its crossfade. */
+  /* There are two toggles (desktop nav, mobile menu) and a name must be unique
+     among rendered elements, or the transition throws. The collapsed mobile
+     menu is still rendered, so only the toggle the reader can see is named. */
+  @media (min-width: 768px) {
+    html[data-theme-transition] .nav .theme-toggle {
+      view-transition-name: theme-toggle;
+    }
+  }
+  html[data-theme-transition] .mobile-menu-expander.is-open .theme-toggle {
+    view-transition-name: theme-toggle;
+  }
+
+  html[data-theme-transition]::view-transition-old(root),
+  html[data-theme-transition]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html[data-theme-transition]::view-transition-old(root) {
+    z-index: 1;
+  }
+  html[data-theme-transition]::view-transition-new(root) {
+    z-index: 9999;
+  }
+  html[data-theme-transition='dark']::view-transition-old(root) {
+    z-index: 9999;
+  }
+  html[data-theme-transition='dark']::view-transition-new(root) {
+    z-index: 1;
+  }
+
+  html[data-theme-transition]::view-transition-group(theme-toggle) {
+    animation-duration: 140ms;
+  }
+  html[data-theme-transition]::view-transition-old(theme-toggle),
+  html[data-theme-transition]::view-transition-new(theme-toggle) {
+    animation-duration: 140ms;
+    mix-blend-mode: normal;
+  }
+
+  /* ==highlight== mark in article content */
+  .prose mark {
+    background: rgba(30, 30, 30, 0.88);
+    color: #fff;
+    border-radius: 0.15em;
+    padding: 0.05em 0.25em;
+    margin: 0 0.02em;
+  }
+
+  .dark .prose mark {
+    background: rgba(235, 235, 235, 0.9);
+    color: #111;
   }
 }
 
+/* Outside the layer: an at-rule with no competing declarations, and
+   not every engine accepts it inside a layer block. */
+/* Cross-document navigations crossfade where the browser supports it
+   (Chrome, Edge, Safari 18.2+); elsewhere they simply load. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.no-sliding) [slide-enter],
-  html:not(.no-sliding) .slide-enter,
-  html:not(.no-sliding) .slide-enter-content > *:not(:has(.table-of-contents)) {
-    --enter-stage: 0;
-    --enter-step: 90ms;
-    --enter-initial: 0ms;
-    animation: slide-enter 1s both 1;
-    animation-delay: calc(var(--enter-initial) + var(--enter-stage) * var(--enter-step));
+  @view-transition {
+    navigation: auto;
   }
-
-  .slide-enter-content > *:nth-child(1) {
-    --enter-stage: 1 !important;
-  }
-  .slide-enter-content > *:nth-child(2) {
-    --enter-stage: 2 !important;
-  }
-  .slide-enter-content > *:nth-child(3) {
-    --enter-stage: 3 !important;
-  }
-  .slide-enter-content > *:nth-child(4) {
-    --enter-stage: 4 !important;
-  }
-  .slide-enter-content > *:nth-child(5) {
-    --enter-stage: 5 !important;
-  }
-  .slide-enter-content > *:nth-child(6) {
-    --enter-stage: 6 !important;
-  }
-  .slide-enter-content > *:nth-child(7) {
-    --enter-stage: 7 !important;
-  }
-  .slide-enter-content > *:nth-child(8) {
-    --enter-stage: 8 !important;
-  }
-  .slide-enter-content > *:nth-child(9) {
-    --enter-stage: 9 !important;
-  }
-  .slide-enter-content > *:nth-child(10) {
-    --enter-stage: 10 !important;
-  }
-  .slide-enter-content > *:nth-child(11) {
-    --enter-stage: 11 !important;
-  }
-  .slide-enter-content > *:nth-child(12) {
-    --enter-stage: 12 !important;
-  }
-  .slide-enter-content > *:nth-child(13) {
-    --enter-stage: 13 !important;
-  }
-  .slide-enter-content > *:nth-child(14) {
-    --enter-stage: 14 !important;
-  }
-  .slide-enter-content > *:nth-child(15) {
-    --enter-stage: 15 !important;
-  }
-  .slide-enter-content > *:nth-child(16) {
-    --enter-stage: 16 !important;
-  }
-  .slide-enter-content > *:nth-child(17) {
-    --enter-stage: 17 !important;
-  }
-  .slide-enter-content > *:nth-child(18) {
-    --enter-stage: 18 !important;
-  }
-  .slide-enter-content > *:nth-child(19) {
-    --enter-stage: 19 !important;
-  }
-  .slide-enter-content > *:nth-child(20) {
-    --enter-stage: 20 !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:not(.no-sliding) [slide-enter],
-  html:not(.no-sliding) .slide-enter,
-  html:not(.no-sliding) .slide-enter-content > * {
-    animation: none !important;
-  }
-}
-
-html[data-theme-transition] .theme-toggle {
-  view-transition-name: theme-toggle;
-}
-
-html[data-theme-transition]::view-transition-old(root),
-html[data-theme-transition]::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-html[data-theme-transition]::view-transition-old(root) {
-  z-index: 1;
-}
-html[data-theme-transition]::view-transition-new(root) {
-  z-index: 9999;
-}
-html[data-theme-transition='dark']::view-transition-old(root) {
-  z-index: 9999;
-}
-html[data-theme-transition='dark']::view-transition-new(root) {
-  z-index: 1;
-}
-
-html[data-theme-transition]::view-transition-group(theme-toggle) {
-  animation-duration: 140ms;
-}
-html[data-theme-transition]::view-transition-old(theme-toggle),
-html[data-theme-transition]::view-transition-new(theme-toggle) {
-  animation-duration: 140ms;
-  mix-blend-mode: normal;
-}
-
-/* Transitions */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-/* ==highlight== mark in article content */
-.prose mark {
-  background: rgba(30, 30, 30, 0.88);
-  color: #fff;
-  border-radius: 0.15em;
-  padding: 0.05em 0.25em;
-  margin: 0 0.02em;
-}
-
-.dark .prose mark {
-  background: rgba(235, 235, 235, 0.9);
-  color: #111;
 }

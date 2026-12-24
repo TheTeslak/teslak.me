@@ -5,33 +5,47 @@
   "compatibility_date": "2026-10-30",
   "assets": {
     "directory": "./dist",
+    // `build.format: 'file'` emits every page as `x.html`, which the default
+    // `auto-trailing-slash` serves at `/x` and 307s from `/x/` and `/x.html`
+    // — exactly `trailingSlash: 'never'`.
+    "html_handling": "auto-trailing-slash",
+    // `dist/404.html` comes from `src/pages/404.astro`.
     "not_found_handling": "404-page",
     "binding": "ASSETS",
+    // The worker sees only addresses without a locale, which it redirects
+    // (src/locales/redirects.ts). Requests excluded here are free and do not
+    // wait for it: every locale (tests/unit/worker.test.ts checks the list),
+    // the asset folders and the icons browsers ask for on their own.
     "run_worker_first": [
-      "/",
-      "/index.html",
-      "/articles",
-      "/articles/",
-      "/blog",
-      "/blog/",
-      "/colophon",
-      "/colophon/",
-      "/finds",
-      "/finds/",
-      "/finds/nobel-prize",
-      "/finds/nobel-prize/",
-      "/notes",
-      "/notes/",
-      "/now",
-      "/now/",
-      "/photos",
-      "/photos/",
-      "/posts",
-      "/posts/",
-      "/projects",
-      "/projects/",
-      "/who-is-teslak",
-      "/who-is-teslak/"
-    ]
-  }
+      "/*",
+      "!/en",
+      "!/en/*",
+      "!/ru",
+      "!/ru/*",
+      "!/es",
+      "!/es/*",
+      "!/pt",
+      "!/pt/*",
+      "!/de",
+      "!/de/*",
+      "!/fr",
+      "!/fr/*",
+      "!/_astro/*",
+      "!/audio/*",
+      "!/fonts/*",
+      "!/image-variants/*",
+      "!/images/*",
+      "!/og/*",
+      "!/pagefind/*",
+      "!/parts/*",
+      // Keep /photos/ available for locale redirects and link previews.
+      "!/photos/*.avif",
+      "!/photos/*.jpg",
+      "!/photos/*.jpeg",
+      "!/photos/*.png",
+      "!/photos/*.webp",
+      "!/favicon.png",
+      "!/favicon.svg",
+    ],
+  },
 }

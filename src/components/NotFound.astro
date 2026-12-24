@@ -1,0 +1,189 @@
+---
+/**
+ * The page body every 404 renders. Each locale has its own static, prerendered
+ * `/{locale}/404.html` (the hosts pick it by path prefix), so copy, nav,
+ * `<html lang>` and title are already right on the server. Every page the
+ * address could have meant is in the markup, hidden: src/scripts/not-found.ts
+ * shows the closest ones.
+ */
+import type { SupportedLocale } from '~/utils/i18n'
+import { getContent } from '~/content-model/from-astro'
+import { localeAliases } from '~/locales/redirects'
+import { makeT } from '~/utils/i18n'
+import '~/styles/mdx-components.css'
+
+interface Props {
+  locale: SupportedLocale
+}
+const { locale } = Astro.props
+const t = makeT(locale)
+
+const sections = (['articles', 'notes', 'finds', 'projects', 'photos', 'now'] as const).map(
+  (page) => ({
+    path: `/${locale}/${page}`,
+    title: t(`nav-${page}`),
+    // Its other names redirect only without a locale; `/ru/blog` ends up here.
+    names: [...localeAliases].filter(([, target]) => target === `/${page}`).map(([name]) => name),
+  }),
+)
+const { site } = await getContent()
+const texts = site
+  .allRoutes()
+  .filter((route) => route.locale === locale && route.record.visible)
+  .map(({ path, record }) => ({ path, title: record.title, names: [] }))
+const pages = [...sections, ...texts].map(({ path, title, names }) => ({
+  path,
+  title,
+  names: [path.split('/').at(-1)!, title, ...names],
+}))
+---
+
+<div class="prose m-auto not-found" data-not-found>
+  <h1 class="not-found-code" data-not-found-code>
+    <span>404</span>
+  </h1>
+  <section
+    class="not-found-suggestions"
+    aria-labelledby="not-found-suggestions"
+    data-not-found-suggestions
+    hidden
+  >
+    <h2 id="not-found-suggestions" class="not-found-lead">
+      {t('not-found-suggestions')}
+    </h2>
+    <ul class="not-found-list" role="list" data-not-found-list>
+      {pages.map(({ path, title, names }) => (
+        <li data-names={JSON.stringify(names)} hidden>
+          <a href={path} class="not-found-link">
+            <span class="not-found-title">{title}</span>
+            <span class="not-found-path">{path}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <a href={`/${locale}`} class="pill-button not-found-home">
+    {t('action-go-home')}
+  </a>
+</div>
+
+<style>
+  .not-found {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: clamp(0.5rem, 6vh, 5rem);
+    text-align: center;
+  }
+  /* A faint number the specks settle on, fainter once they are there; without
+     them it is still legible. */
+  .not-found .not-found-code {
+    position: relative;
+    margin: 0 0 3.5rem;
+    color: color-mix(in srgb, var(--fg) 9%, transparent);
+    font-size: clamp(8rem, 43vw, 19rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.9;
+    user-select: none;
+    transition: color 1.5s ease;
+  }
+  .not-found .not-found-code:has(> :global(art-numerals)) {
+    color: color-mix(in srgb, var(--fg) 4%, transparent);
+  }
+  /* Room around the number for the specks that leave it. */
+  .not-found-code > :global(art-numerals) {
+    position: absolute;
+    inset: -0.45em -0.4em;
+    pointer-events: none;
+  }
+  .not-found-suggestions {
+    width: 100%;
+    max-width: 30rem;
+    margin-bottom: 2.25rem;
+    text-align: left;
+    animation: not-found-enter 250ms var(--ease-out) both;
+  }
+  .not-found-suggestions[hidden] {
+    display: none;
+  }
+  /* Full width: headings shrink to their text, which leaves nothing to centre in. */
+  .not-found .not-found-lead {
+    width: 100%;
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: center;
+    opacity: 0.6;
+  }
+  /* Doubled class: outranks `.prose ul` and `.prose ul > li::before`. */
+  .not-found-list.not-found-list {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .not-found-list.not-found-list > li {
+    margin: 0;
+    padding: 0;
+  }
+  .not-found-list.not-found-list > li::before {
+    content: none;
+  }
+  .not-found .not-found-link {
+    display: block;
+    padding: 0.85rem 1.15rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-block);
+    font-weight: inherit;
+    text-decoration: none;
+    transition: background-color var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .not-found .not-found-link:hover {
+      transition-duration: var(--hover-in);
+      border-color: var(--color-border);
+      background: var(--color-hover);
+    }
+  }
+  .not-found .not-found-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .not-found-title {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .not-found-path {
+    display: block;
+    overflow-wrap: anywhere;
+    font-size: 0.9375rem;
+    opacity: 0.5;
+  }
+  .not-found .not-found-home {
+    padding-inline: 0.875rem;
+  }
+  @keyframes not-found-enter {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .not-found-suggestions {
+      animation: none;
+    }
+    .not-found .not-found-code,
+    .not-found .not-found-link {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import '~/scripts/not-found.ts'
+</script>

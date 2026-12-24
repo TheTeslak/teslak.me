@@ -1,0 +1,181 @@
+---
+/**
+ * The mobile action bar (< 1024 px), rendered for articles and finds,
+ * including heading-free ones. The contents button exists only when there is
+ * a table of contents (otherwise a spacer keeps the group on the right);
+ * back-to-top shows after 400 px of scroll;
+ * copy-link copies the canonical address. Behaviour in
+ * `src/scripts/mobile-action-bar.ts`; the sheet it opens is
+ * `MobileTocSheet.astro`, driven by `scroll-progress-toc.ts`.
+ */
+interface Props {
+  hasToc: boolean
+  labels: { toc: string; toTop: string; link: string; copied: string }
+}
+
+const { hasToc, labels } = Astro.props
+---
+
+<div
+  class="mobile-action-bar"
+  data-mobile-action-bar
+  data-label-link={labels.link}
+  data-label-copied={labels.copied}
+>
+  {hasToc ? (
+    <button
+      type="button"
+      class="mobile-action-btn"
+      data-mobile-toc-open
+      aria-controls="mobile-toc-sheet"
+      title={labels.toc}
+      aria-label={labels.toc}
+    >
+      <span class="i-ri-menu-2-fill text-xl" aria-hidden="true" />
+    </button>
+  ) : (
+    <div class="flex-1" />
+  )}
+
+  <div class="mobile-action-group">
+    <button
+      type="button"
+      class="mobile-action-btn"
+      data-mobile-to-top
+      title={labels.toTop}
+      aria-label={labels.toTop}
+      hidden
+    >
+      <span class="i-ri-arrow-up-line text-xl" aria-hidden="true"></span>
+    </button>
+    <button
+      type="button"
+      class="mobile-action-btn"
+      data-mobile-copy
+      title={labels.link}
+      aria-label={labels.link}
+    >
+      <span
+        class="i-ri-links-line shrink-0 text-xl"
+        data-mobile-copy-icon
+        aria-hidden="true"
+      ></span>
+      <span class="mobile-action-copied-text" aria-hidden="true">
+        {labels.copied}
+      </span>
+    </button>
+  </div>
+</div>
+
+<script>
+  import '~/scripts/mobile-action-bar.ts'
+</script>
+
+<style is:global>
+  .mobile-action-bar {
+    display: none;
+  }
+  @media (max-width: 1023px) {
+    .mobile-action-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: var(--z-floating-action, 100);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 1rem;
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+      pointer-events: none;
+    }
+    .mobile-action-bar > * {
+      pointer-events: auto;
+    }
+  }
+  /* Hidden behind any modal (the modal stack sets html[data-modal-open]);
+     mobile-action-bar.ts sets aria-hidden in step. */
+  html[data-modal-open] .mobile-action-bar {
+    display: none !important;
+  }
+  .mobile-action-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .mobile-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--c-bg);
+    color: inherit;
+    opacity: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    transition:
+      background-color var(--hover-out) ease,
+      padding-inline var(--hover-out) ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mobile-action-btn[hidden] {
+    display: none;
+  }
+  html.dark .mobile-action-btn {
+    background: var(--c-bg);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mobile-action-btn:hover {
+      background: #e7e7e7;
+      transition-duration: var(--hover-in);
+    }
+    html.dark .mobile-action-btn:hover {
+      background: #1b1b1b;
+    }
+  }
+  .mobile-action-btn:active {
+    background: #e7e7e7;
+    transition-duration: var(--press);
+  }
+  html.dark .mobile-action-btn:active {
+    background: #1b1b1b;
+  }
+  .mobile-action-btn.is-copied {
+    padding-left: 0.75rem;
+    padding-right: 1rem;
+  }
+  .mobile-action-copied-text {
+    margin-left: 0;
+    max-width: 0;
+    overflow: hidden;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    transition:
+      opacity var(--hover-out) ease,
+      max-width var(--hover-out) ease,
+      margin-left var(--hover-out) ease;
+  }
+  .mobile-action-btn.is-copied .mobile-action-copied-text {
+    margin-left: 0.5rem;
+    max-width: 10rem;
+    opacity: 1;
+    transition-duration: var(--hover-in);
+  }
+  @media print {
+    .mobile-action-bar {
+      display: none !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-action-bar * {
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>

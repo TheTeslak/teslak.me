@@ -1,107 +1,31 @@
-catalogMode: prefer
-minimumReleaseAgeExcludePrune: true
-trustPolicy: no-downgrade
-shellEmulator: true
-packages: []
-
+# Upstream's security pins that apply to this dependency tree. Omitted:
+# `@unhead/dom` (not a dependency here), and the pins below versions astro
+# already resolves (`esbuild` 0.28.1, `flatted` 3.4.2, `undici` 7.28.0);
+# `brace-expansion` is held at the 5.0.12 already in the lockfile.
+# Upstream's `trustPolicy: no-downgrade` is not adopted: it rejects
+# `chokidar@4.0.3` (via @astrojs/check) as a trust downgrade.
 overrides:
-  brace-expansion@^5.0.0: 5.0.7
+  # One emnapi for every wasm binding: @napi-rs/wasm-runtime pins core and
+  # runtime as exact peers, and a mixed pair (the 2.0 betas, or 1.11.1 next to
+  # 1.11.3) crashes on load (`bridge.setLastError is not a function`), which
+  # took `astro check` down through @astrojs/astro2tsx.
+  '@emnapi/core': 1.11.3
+  '@emnapi/runtime': 1.11.3
+  brace-expansion@^5.0.0: 5.0.12
   defu: 6.1.7
-  esbuild@^0.28.0: 0.28.2
-  flatted: 3.4.2
-  js-yaml@^3.13.1: 3.15.0
   mdast-util-to-hast: 13.2.1
   picomatch@^2.3.1: 2.3.2
-  undici@^7.21.0: 7.30.2
-  yaml@^2.8.0: 2.9.0
+  yaml@^2.8.0: 2.9.1
 
 allowBuilds:
-  canvas: true
   esbuild: true
-  exifreader: true
   sharp: true
-  simple-git-hooks: true
-  unrs-resolver: true
-  vue-demi: false
   workerd: true
 
-catalog:
-  '@fluent/bundle': ^0.19.1
-  '@playwright/test': 1.65.2
-  '@types/three': ^0.187.0
-  fluent-vue: ^3.8.3
-  image-size: ^2.3.0
-  minisearch: ^7.1.0
-  photoswipe: 5.4.4
-  three: ^0.187.0
-  wrangler: 4.170.0
-
-catalogs:
-  build:
-    '@shikijs/markdown-exit': ^4.6.0
-    '@shikijs/transformers': ^4.6.0
-    '@shikijs/twoslash': ^4.6.0
-    '@unocss/preset-web-fonts': ^66.13.0
-    '@vitejs/plugin-vue': ^6.1.1
-    gray-matter: ^4.0.3
-    markdown-exit: ^1.3.0
-    markdown-it: ^15.0.3
-    markdown-it-anchor: ^10.1.0
-    markdown-it-github-alerts: ^1.0.1
-    markdown-it-link-attributes: ^4.0.1
-    markdown-it-magic-link: ^0.1.4
-    markdown-it-table-of-contents: ^1.3.0
-    unocss: ^66.13.0
-    unplugin-auto-import: ^21.1.0
-    unplugin-icons: ^24.0.0
-    unplugin-vue-components: ^32.1.0
-    unplugin-vue-markdown: ^32.1.0
-    vite: ^8.4.1
-    vite-plugin-inspect: ^12.1.0
-    vite-plugin-optimize-exclude: ^0.0.1
-    vite-ssg: ^29.0.0
-    vite-svg-loader: ^5.1.3
-  dev:
-    '@antfu/eslint-config': ^10.0.0
-    '@iconify/json': ^2.2.565
-    '@octokit/core': ^7.0.8
-    '@octokit/rest': ^22.0.1
-    ansis: ^4.5.0
-    blurhash: ^2.0.5
-    cross-env: ^10.1.0
-    eslint: ^10.16.0
-    eslint-plugin-format: ^2.0.1
-    exifreader: ^4.57.0
-    fast-glob: ^3.3.3
-    feed: ^6.0.0
-    fs-extra: ^11.4.1
-    lint-staged: ^17.6.3
-    music-metadata: ^13.0.4
-    pathe: ^2.0.3
-    rimraf: ^6.1.4
-    sharp: ^0.35.6
-    simple-git-hooks: ^2.14.0
-    tsx: ^4.23.15
-    typescript: ~6.0.3
-    vue-tsc: ^3.3.14
-  frontend:
-    '@antfu/utils': ^9.3.0
-    '@unhead/vue': ^3.5.5
-    '@unocss/reset': ^66.13.0
-    '@unpic/placeholder': ^0.1.2
-    '@vueuse/core': ^15.1.0
-    dayjs: ^1.11.23
-    matter-attractors: ^0.1.6
-    matter-js: ^0.20.0
-    nprogress: ^0.2.0
-    pinia: ^4.1.0
-    pixi.js: ^8.23.0
-    shiki: ^4.6.0
-    simplex-noise: ^4.0.3
-    vue: ^3.5.46
-    vue-router: ^5.6.1
-  types:
-    '@types/fs-extra': ^11.0.4
-    '@types/markdown-it-link-attributes': ^3.0.5
-    '@types/node': ^26.6.11
-    '@types/nprogress': ^0.2.3
+# Optional peers of features this repo turns off, accepted at the versions it
+# runs instead of being upgraded or ignored wholesale:
+# - @antfu/eslint-config wants prettier-plugin-astro 0.14 only for its
+#   `formatters` option (off: Prettier 3 runs on its own with plugin 1.x);
+peerDependencyRules:
+  allowedVersions:
+    '@antfu/eslint-config>prettier-plugin-astro': '1'

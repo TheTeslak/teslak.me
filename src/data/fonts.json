@@ -1,0 +1,117 @@
+[
+  {
+    "family": "Caveat",
+    "subset": "cyrillic-ext",
+    "file": "caveat-e0c013f3.woff2"
+  },
+  {
+    "family": "Caveat",
+    "subset": "cyrillic",
+    "file": "caveat-adb82611.woff2"
+  },
+  {
+    "family": "Caveat",
+    "subset": "latin-ext",
+    "file": "caveat-87265a7a.woff2"
+  },
+  {
+    "family": "Caveat",
+    "subset": "latin",
+    "file": "caveat-a6c6340c.woff2"
+  },
+  {
+    "family": "IBM Plex Mono",
+    "subset": "cyrillic-ext",
+    "file": "ibmplexmono-c3a25aa8.woff2"
+  },
+  {
+    "family": "IBM Plex Mono",
+    "subset": "cyrillic",
+    "file": "ibmplexmono-757e9d72.woff2"
+  },
+  {
+    "family": "IBM Plex Mono",
+    "subset": "vietnamese",
+    "file": "ibmplexmono-bde7db92.woff2"
+  },
+  {
+    "family": "IBM Plex Mono",
+    "subset": "latin-ext",
+    "file": "ibmplexmono-2532acb5.woff2"
+  },
+  {
+    "family": "IBM Plex Mono",
+    "subset": "latin",
+    "file": "ibmplexmono-01c04f4d.woff2"
+  },
+  {
+    "family": "Inter",
+    "subset": "cyrillic-ext",
+    "file": "inter-2ee02ca4.woff2"
+  },
+  {
+    "family": "Inter",
+    "subset": "cyrillic",
+    "file": "inter-9335538f.woff2"
+  },
+  {
+    "family": "Inter",
+    "subset": "greek-ext",
+    "file": "inter-51c54b02.woff2"
+  },
+  {
+    "family": "Inter",
+    "subset": "greek",
+    "file": "inter-97eb2241.woff2"
+  },
+  {
+    "family": "Inter",
+    "subset": "vietnamese",
+    "file": "inter-90d48bd7.woff2"
+  },
+  {
+    "family": "Inter",
+    "subset": "latin-ext",
+    "file": "inter-6022da7d.woff2"
+  },
+  {
+    "family": "Inter",
+    "subset": "latin",
+    "file": "inter-29ede7bd.woff2"
+  },
+  {
+    "family": "Roboto Condensed",
+    "subset": "cyrillic-ext",
+    "file": "robotocondensed-7770dbcc.woff2"
+  },
+  {
+    "family": "Roboto Condensed",
+    "subset": "cyrillic",
+    "file": "robotocondensed-47f84fff.woff2"
+  },
+  {
+    "family": "Roboto Condensed",
+    "subset": "greek-ext",
+    "file": "robotocondensed-2ea57060.woff2"
+  },
+  {
+    "family": "Roboto Condensed",
+    "subset": "greek",
+    "file": "robotocondensed-55cb6757.woff2"
+  },
+  {
+    "family": "Roboto Condensed",
+    "subset": "vietnamese",
+    "file": "robotocondensed-f2da3f3d.woff2"
+  },
+  {
+    "family": "Roboto Condensed",
+    "subset": "latin-ext",
+    "file": "robotocondensed-8b749a59.woff2"
+  },
+  {
+    "family": "Roboto Condensed",
+    "subset": "latin",
+    "file": "robotocondensed-531bd174.woff2"
+  }
+]

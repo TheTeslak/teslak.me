@@ -1,0 +1,27 @@
+---
+/**
+ * The whole text of a compound article as a fragment, for compound.ts to join
+ * to the page of one part. Not a page: no head, and robots.txt closes it.
+ */
+import type { Compound } from '~/content-model/site'
+import type { SupportedLocale } from '~/utils/i18n'
+import ArticlePart from '~/components/ArticlePart.astro'
+import { getContent } from '~/content-model/from-astro'
+
+export const partial = true
+
+export async function getStaticPaths() {
+  const { site } = await getContent()
+  return site.routes('articles').flatMap(({ locale, slug }) => {
+    const compound = site.compoundFor(slug, locale)
+    return compound?.hub.slug === slug ? [{ params: { locale, slug }, props: { compound } }] : []
+  })
+}
+
+const { compound } = Astro.props as { compound: Compound }
+const { locale } = Astro.params as { locale: SupportedLocale }
+---
+
+{[compound.hub, ...compound.parts].map((record) => (
+  <ArticlePart compound={compound} record={record} locale={locale} />
+))}

@@ -1,0 +1,36 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+import { render } from 'astro:content'
+import HomeIntro from '~/components/HomeIntro.astro'
+import Default from '~/layouts/Default.astro'
+import { supportedLocales } from '~/utils/i18n'
+import { getStaticPage } from '~/utils/static-pages'
+import '~/styles/content.ts'
+
+export async function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }))
+}
+
+const { locale } = Astro.params as { locale: SupportedLocale }
+const entry = await getStaticPage(locale, 'home')
+const { Content } = await render(entry)
+const content = entry.data
+---
+
+<Default
+  locale={locale}
+  title={content.title}
+  description={content.description}
+  image={content.image}
+  art={content.art}
+>
+  <HomeIntro display={content.display || content.title} pic={content.pic}>
+    <Content />
+  </HomeIntro>
+</Default>
+
+<script>
+  // The home content carries a <Popover> and an `::: ascii` block; the shared
+  // loader imports each component's module only where its markup is.
+  import '~/scripts/content-components.ts'
+</script>

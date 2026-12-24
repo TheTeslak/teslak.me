@@ -1,3 +1,4 @@
+// The /projects page's list, with per-locale names and descriptions.
 import type { SupportedLocale } from '~/locales/config'
 
 export type LocalizedText = string | Partial<Record<SupportedLocale, string>>
@@ -15,6 +16,18 @@ export interface ProjectSection {
   projects: ProjectItem[]
 }
 
+export function resolveLocalizedText(
+  text: LocalizedText | undefined,
+  locale: SupportedLocale,
+): string {
+  if (!text) return ''
+  if (typeof text === 'string') return text
+  return text[locale] ?? text.en ?? Object.values(text)[0] ?? ''
+}
+
+// The projects list is intentionally empty for now — the page shows the
+// localized "{ projects are brewing }" placeholder. The commented template
+// documents the expected shape.
 export const projects: ProjectSection[] = [
   /*
   {

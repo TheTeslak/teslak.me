@@ -1,0 +1,28 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+import { render } from 'astro:content'
+import PhotoGallery from '~/components/PhotoGallery.astro'
+import Default from '~/layouts/Default.astro'
+import { supportedLocales } from '~/utils/i18n'
+import { getStaticPage } from '~/utils/static-pages'
+import '~/styles/content.ts'
+
+export async function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }))
+}
+
+const { locale } = Astro.params as { locale: SupportedLocale }
+const page = await getStaticPage(locale, 'photos')
+const { Content } = await render(page)
+const meta = page.data
+---
+
+<Default locale={locale} title={meta.title} description={meta.description} bodyClass="photos-page">
+  {/* The gallery belongs to this route, not to the content file (the importer
+      strips its tag from there). */}
+  <PhotoGallery locale={locale} />
+  {/* The footer is content and styles itself (`text-center mt-10 opacity-50 italic`). */}
+  <div class="prose mx-auto">
+    <Content />
+  </div>
+</Default>

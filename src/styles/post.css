@@ -1,0 +1,644 @@
+/*
+ * Article chrome: title glint / inline avatar, backlinks, referenced-by, glossary margin note and
+ * mobile sheet, sources list, post header. The draft banner uses utility classes only.
+ */
+
+/* Cascade layer `prose`: see src/styles/layers.css. */
+@layer prose {
+  /* ---- Inline title pic (avatar / decorative image) + glint ---- */
+
+  .title-pic-link {
+    text-decoration: none !important;
+    border-bottom: none !important;
+    color: inherit;
+    cursor: pointer;
+    --title-glint: #888;
+    -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    background-image: linear-gradient(
+      100deg,
+      currentColor 40%,
+      var(--title-glint) 50%,
+      currentColor 60%
+    );
+    background-size: 400% 100%;
+    background-position: 150% center;
+    animation: title-glint 6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  html.dark .title-pic-link {
+    --title-glint: #aaa;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .title-pic-link:hover {
+      animation: none;
+      -webkit-text-fill-color: unset;
+      -webkit-background-clip: unset;
+      background-clip: unset;
+      background-image: none;
+    }
+  }
+  @keyframes title-glint {
+    0%,
+    66.7% {
+      background-position: 150% center;
+    }
+    100% {
+      background-position: -150% center;
+    }
+  }
+  .title-rest {
+    transition: opacity var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    h1:has(.title-pic-link:hover) .title-rest {
+      transition-duration: var(--hover-in);
+      opacity: 0.7;
+    }
+    .title-pic-link:hover .title-pic {
+      transition-duration: var(--hover-in);
+      transform: scale(1.05);
+    }
+  }
+  .prose .title-pic {
+    display: inline;
+    height: 1.2em;
+    width: 1.2em;
+    min-width: 1.2em;
+    max-width: 1.2em;
+    object-fit: cover;
+    vertical-align: middle;
+    margin: 0 0.15em 0 0 !important;
+    position: relative;
+    top: -0.05em;
+    transition: transform var(--hover-out) var(--ease-out);
+  }
+  .prose .title-pic--full {
+    border-radius: 50%;
+  }
+  .prose .title-pic--md {
+    border-radius: 0.4em;
+  }
+  .prose .title-pic--sm {
+    border-radius: 0.2em;
+  }
+
+  /* ---- Backlinks (parents of the current post) ---- */
+
+  .backlinks-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.6rem;
+    margin-bottom: 0.6rem;
+  }
+  .backlink-header {
+    display: flex;
+    align-items: center;
+  }
+  .prose .backlink-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 1rem;
+    opacity: 0.4;
+    text-decoration: none !important;
+    transition:
+      border-color var(--hover-out) ease,
+      color var(--hover-out) ease,
+      opacity var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .prose .backlink-link:hover {
+      transition-duration: var(--hover-in);
+      opacity: 0.75;
+      border-bottom-color: var(--fg);
+    }
+  }
+  .prose .backlink-link:focus-visible {
+    transition: none;
+    opacity: 0.75;
+    border-bottom-color: var(--fg);
+  }
+  .backlink-icon {
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  /* ---- "More from me on this" (referenced by) ---- */
+
+  .referenced-by {
+    border-top: 1px solid rgba(125, 125, 125, 0.15);
+    padding-top: 1rem;
+  }
+  .referenced-by-label {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 1rem;
+    opacity: 0.45;
+    margin-bottom: 0.6rem;
+  }
+  .referenced-by-label-icon {
+    font-size: 0.85rem;
+  }
+  .referenced-by-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+  }
+  .prose .referenced-by-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 1rem;
+    opacity: 0.6;
+    text-decoration: none !important;
+    transition:
+      border-color var(--hover-out) ease,
+      color var(--hover-out) ease,
+      opacity var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .prose .referenced-by-link:hover {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+      border-bottom-color: var(--fg);
+    }
+  }
+  .prose .referenced-by-link:focus-visible {
+    transition: none;
+    opacity: 1;
+    border-bottom-color: var(--fg);
+  }
+  .referenced-by-date {
+    font-size: 1rem;
+    opacity: 0.45;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    .referenced-by-item {
+      flex-wrap: wrap;
+      gap: 0.15rem 0.5rem;
+      margin-bottom: 1rem;
+      align-items: flex-start;
+    }
+    .referenced-by-date {
+      width: 100%;
+      margin-top: 0.1rem;
+      padding-left: 1.35rem;
+      font-size: 0.9rem;
+    }
+  }
+
+  /* ---- Glossary terms (inline) ---- */
+
+  .glossary-term {
+    cursor: pointer;
+    border-bottom: 1.5px dashed rgba(125, 125, 125, 0.45);
+    transition: border-bottom-color var(--hover-out) ease;
+  }
+  .glossary-term.is-active,
+  .glossary-term.is-pinned {
+    transition-duration: var(--hover-in);
+    border-bottom-color: var(--fg, #555);
+    animation: none !important;
+  }
+  html.dark .glossary-term {
+    border-bottom-color: rgba(125, 125, 125, 0.6);
+  }
+  html.dark .glossary-term.is-active,
+  html.dark .glossary-term.is-pinned {
+    border-bottom-color: var(--fg, #bbb);
+    animation: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glossary-term {
+      animation: none !important;
+      transition: none;
+    }
+  }
+
+  /* The background art entrance (`.art-enter`) is in main.css: every page
+     with art uses it, not only articles. */
+
+  @media (prefers-reduced-motion: reduce) {
+    .title-pic-link:hover .title-pic {
+      transform: none;
+    }
+    /* `.title-pic-link` runs a 6s infinite glint; stop it under reduced motion. */
+    .title-pic-link {
+      animation: none;
+    }
+    .title-pic-link {
+      -webkit-text-fill-color: unset;
+      -webkit-background-clip: unset;
+      background-clip: unset;
+      background-image: none;
+    }
+  }
+
+  /* ---- Fixed margin note mirroring ToC position ---- */
+
+  .margin-note {
+    display: none;
+    position: fixed;
+    right: 18px;
+    width: calc(50vw - (var(--prose-max-width, 58ch) * 0.625) - 40px);
+    min-width: 160px;
+    max-width: 280px;
+    font-size: 1em;
+    line-height: 1.5;
+    z-index: 200;
+    /* Keep a single note mounted so a new hover can reverse a pending exit. */
+    transition:
+      opacity var(--hover-in) ease,
+      transform var(--hover-in) var(--ease-out);
+  }
+  .margin-note[inert] {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(4px);
+    transition:
+      opacity var(--hover-out) ease,
+      transform var(--hover-out) var(--ease-out),
+      visibility var(--hover-out) step-end;
+  }
+  @starting-style {
+    .margin-note {
+      opacity: 0;
+      transform: translateX(4px);
+    }
+  }
+  @media (min-width: 1024px) {
+    .margin-note {
+      display: block;
+    }
+  }
+  @media (min-width: 1280px) {
+    .margin-note {
+      right: 28px;
+      width: calc(50vw - (var(--prose-max-width, 58ch) * 0.625) - 50px);
+    }
+  }
+  .margin-note-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+    margin-bottom: 0.3em;
+  }
+  .margin-note-term {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #222;
+    line-height: 1.3;
+  }
+  html.dark .margin-note-term {
+    color: #ddd;
+  }
+  .margin-note-pin {
+    font-size: 0.85rem;
+    color: inherit;
+    opacity: 0.3;
+    flex-shrink: 0;
+    cursor: pointer;
+    padding: 6px;
+    margin: -6px;
+    transition:
+      opacity var(--hover-out) ease,
+      color var(--hover-out) ease,
+      transform var(--hover-out) var(--ease-out);
+  }
+  .margin-note-pin.pin-icon-hidden {
+    opacity: 0;
+    transform: translate(16px, -16px) rotate(45deg) scale(0.6);
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .margin-note-pin.pin-icon-shown:hover {
+      transform: rotate(-8deg);
+      opacity: 1;
+      color: #e35454;
+      transition-duration: var(--hover-in);
+    }
+    html.dark .margin-note-pin:hover {
+      color: #fca5a5;
+    }
+  }
+  .margin-note-pin.pin-icon-shown:active {
+    transform: scale(0.97);
+    transition-duration: var(--press);
+    color: #222;
+  }
+  html.dark .margin-note-pin:active {
+    color: #ddd;
+  }
+  .margin-note-body {
+    font-size: 0.85rem;
+    color: #555;
+  }
+  html.dark .margin-note-body {
+    color: #bbb;
+  }
+  .margin-note-body a {
+    color: inherit;
+    border-bottom: 1px solid rgba(125, 125, 125, 0.3);
+    transition: border-color var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .margin-note-body a:hover {
+      transition-duration: var(--hover-in);
+      border-bottom-color: #555;
+    }
+    html.dark .margin-note-body a:hover {
+      transition-duration: var(--hover-in);
+      border-bottom-color: #bbb;
+    }
+  }
+  .margin-note-body mark {
+    background: rgba(30, 30, 30, 0.88);
+    color: #fff;
+    border-radius: 0.15em;
+    padding: 0.05em 0.25em;
+    margin: 0 0.02em;
+  }
+  html.dark .margin-note-body mark {
+    background: rgba(235, 235, 235, 0.9);
+    color: #111;
+  }
+  .margin-note-body code {
+    font-size: 0.92em;
+    background-color: #aaaaaa18;
+    border-radius: 0.25rem;
+    padding: 0.2em 0.3em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .margin-note,
+    .margin-note[inert],
+    .margin-note .margin-note-pin {
+      transform: none !important;
+      transition: opacity var(--hover-in) ease;
+    }
+    .margin-note[inert] {
+      transition:
+        opacity var(--hover-out) ease,
+        visibility var(--hover-out) step-end;
+    }
+  }
+
+  /* ---- Mobile glossary bottom sheet ----
+     Rendered by glossary.ts inside a `.modal-layer.modal-fade` (main.css): the
+     layer fades over 180 ms; the sheet itself does not slide. */
+
+  .glossary-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal-backdrop, 400);
+    background: rgba(0, 0, 0, 0.4);
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.dark .glossary-backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  .glossary-sheet {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: var(--z-modal-sheet, 401);
+    max-height: 50vh;
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.1);
+  }
+  html.dark .glossary-sheet {
+    background: rgba(20, 20, 20, 0.96);
+    box-shadow: 0 -4px 32px rgba(0, 0, 0, 0.4);
+  }
+  .glossary-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem 0;
+    flex-shrink: 0;
+  }
+  .glossary-sheet-term {
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: calc(100% - 3.5rem);
+  }
+  html.dark .glossary-sheet-term {
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .glossary-sheet-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 9999px;
+    background: rgba(0, 0, 0, 0.06);
+    color: rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--hover-out) ease;
+  }
+  html.dark .glossary-sheet-close {
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.4);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .glossary-sheet-close:hover {
+      background: rgba(0, 0, 0, 0.12);
+      transition-duration: var(--hover-in);
+    }
+    html.dark .glossary-sheet-close:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  }
+  .glossary-sheet-close:active {
+    background: rgba(0, 0, 0, 0.12);
+    transition-duration: var(--press);
+  }
+  html.dark .glossary-sheet-close:active {
+    background: rgba(255, 255, 255, 0.15);
+  }
+  .glossary-sheet-body {
+    padding: 0.6rem 1.25rem 1.25rem;
+    color: var(--fg, #555);
+    line-height: 1.6;
+    overflow-y: auto;
+  }
+  html.dark .glossary-sheet-body {
+    color: var(--fg, #bbb);
+  }
+  .glossary-sheet-body a {
+    border-bottom: 1px solid rgba(125, 125, 125, 0.3);
+    transition: border-color var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .glossary-sheet-body a:hover {
+      transition-duration: var(--hover-in);
+      border-bottom-color: var(--fg);
+    }
+  }
+  .glossary-sheet-body mark {
+    background: rgba(30, 30, 30, 0.88);
+    color: #fff;
+    border-radius: 0.15em;
+    padding: 0.05em 0.25em;
+    margin: 0 0.02em;
+  }
+  html.dark .glossary-sheet-body mark {
+    background: rgba(235, 235, 235, 0.9);
+    color: #111;
+  }
+  .glossary-sheet-body code {
+    font-size: 0.92em;
+    background-color: #aaaaaa18;
+    border-radius: 0.25rem;
+    padding: 0.2em 0.3em;
+  }
+
+  /* ---- Sources list (markup from src/utils/rehype-sources.ts) ---- */
+  /* The list is emitted as `div`s, so it needs no `list-style` reset. */
+
+  .prose .sources-list {
+    margin: 0;
+    padding-left: 0;
+    counter-reset: source-counter;
+  }
+
+  .prose .source-item {
+    counter-increment: source-counter;
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    padding: 0.15em 0;
+    line-height: 1.5;
+    font-size: 1rem;
+  }
+
+  .prose .source-item::before {
+    content: counter(source-counter) '.';
+    opacity: 0.35;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    min-width: 1.5em;
+    text-align: right;
+  }
+
+  .prose .source-backrefs {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .prose .source-backref {
+    opacity: 0.3;
+    font-size: 0.85rem;
+    text-decoration: none !important;
+    flex-shrink: 0;
+    transition: opacity var(--hover-out) ease;
+    color: var(--fg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .prose .source-backref:hover {
+      transition-duration: var(--hover-in);
+      opacity: 0.7;
+    }
+  }
+  .prose .source-backref-orphan {
+    opacity: 0.15;
+    cursor: default;
+  }
+
+  /* Match standard prose link styles */
+  .prose .source-title {
+    font-size: 1rem;
+    word-break: break-word;
+    color: inherit;
+    border-bottom: 1px solid rgba(125, 125, 125, 0.3);
+    transition: border-color var(--hover-out) ease;
+    text-decoration: none !important;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .prose .source-title:hover {
+      transition-duration: var(--hover-in);
+      border-bottom-color: var(--fg);
+      text-decoration-color: var(--fg);
+    }
+  }
+
+  .prose .source-domain {
+    opacity: 0.3;
+    font-size: 1rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  /* Mobile sources adaptations */
+  @media (max-width: 640px) {
+    .prose .source-domain {
+      display: none;
+    }
+
+    .prose .source-title {
+      border-bottom: none !important;
+      text-decoration: underline;
+      text-decoration-color: rgba(125, 125, 125, 0.3);
+      text-underline-offset: 0.15em;
+      text-decoration-thickness: 1px;
+      transition: text-decoration-color var(--hover-out) ease;
+    }
+
+    .prose .source-backrefs {
+      display: inline-flex;
+      gap: 0.3em;
+    }
+  }
+
+  /* ---- Post header ---- */
+
+  .prose .homepage-heading {
+    font-size: clamp(1.4rem, 5.5vw, 2.25rem);
+    line-height: 1.25;
+  }
+
+  .prose .post-meta {
+    font-size: 0.9375rem;
+  }
+
+  .post-meta-dot {
+    margin-inline: 0.35em;
+  }
+
+  /* Between two dots the dots own the gap, not the popover's inline margin. */
+  .prose .post-meta .info-popover-root,
+  .prose .post-meta .info-popover-trigger {
+    margin-inline: 0;
+  }
+
+  @media (min-width: 768px) {
+    .prose .post-meta {
+      font-size: 1rem;
+    }
+  }
+}

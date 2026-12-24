@@ -1,80 +1,120 @@
-import type { MarkdownRenderEnv } from '../build/markdown-plugins'
-import fs from 'node:fs/promises'
-import ansis from 'ansis'
-import fg from 'fast-glob'
-import matter from 'gray-matter'
-import { createMarkdownExit } from 'markdown-exit'
-import { parse } from 'vue/compiler-sfc'
-import { formatMarkdownDiagnostic, registerCustomPlugins } from '../build/markdown-plugins'
+/**
+ * `pnpm lint:md [files…]` — every Markdown file through the site pipeline
+ * exactly as the build runs it, reporting what the build would stop on and
+ * what it would let through silently, as `file:line:col`:
+ *
+ *   src/content/articles/ru/x.md:42:1  error    unknown component or HTML tag: <PhotoShowcse> …
+ *   src/content/articles/ru/x.md:17:1  warning  image without alt: …
+ *
+ * Without arguments, the whole content tree. Exits 1 on an error; warnings
+ * only inform. Runs in `prebuild`, so a build lists every broken file at once
+ * instead of stopping at the first.
+ */
+import type { Root as HastRoot } from 'hast'
+import type { Root as MdastRoot } from 'mdast'
+import type { Plugin } from 'unified'
+import { readFileSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
+import process from 'node:process'
+import { pathToFileURL } from 'node:url'
+import { createMarkdownProcessor } from '@astrojs/markdown-remark'
+import { visit } from 'unist-util-visit'
+import { parseFrontmatter } from '../src/utils/frontmatter.ts'
+import {
+  markdownProcessorOptions,
+  remarkPlugins,
+  siteRehypePlugins,
+} from '../src/utils/markdown-pipeline.ts'
+import { listFiles } from './lib/files.ts'
 
-async function run() {
-  const files = await fg('pages/**/*.md')
-  let hasErrors = false
+interface Diagnostic {
+  line?: number
+  column?: number
+  reason: string
+  fatal: boolean
+}
 
-  const md = createMarkdownExit({ html: true })
-  registerCustomPlugins(md, new Map())
+/** The file being rendered, grabbed first: a failing plugin stops the rest of the run. */
+const capture: { file?: { messages: Diagnostic[] } } = {}
+const captureFile: Plugin<[], MdastRoot> = () => (_tree, file) => {
+  capture.file = file as unknown as { messages: Diagnostic[] }
+}
+/** What the current file reported; a function, so a reset is not narrowed away. */
+const reported = (): Diagnostic[] => capture.file?.messages ?? []
 
-  console.log(ansis.blue(`Checking ${files.length} markdown files for HTML validity...`))
+const BLOCKS = new Set(
+  'div section figure blockquote details ul ol table pre h1 h2 h3 h4 h5 h6'.split(' '),
+)
 
-  for (const file of files) {
-    const rawContent = await fs.readFile(file, 'utf-8')
+/**
+ * A paragraph that opens with a block element renders without a complaint, and
+ * the browser then splits it. Checked on the finished tree, since it is usually
+ * a component that puts the block there.
+ */
+const blockInParagraph: Plugin<[], HastRoot> = () => (tree, file) => {
+  visit(tree, 'element', (node) => {
+    if (node.tagName !== 'p') return
+    const first = node.children.find((child) => child.type !== 'text' || child.value.trim())
+    if (first?.type === 'element' && BLOCKS.has(first.tagName))
+      file.message(`<${first.tagName}> inside a paragraph`, { place: node.position }).fatal = true
+  })
+}
 
-    // Strip frontmatter to prevent vue/compiler-sfc syntax errors
-    const { content } = matter(rawContent)
+const processor = await createMarkdownProcessor({
+  ...markdownProcessorOptions,
+  remarkPlugins: [captureFile, ...remarkPlugins],
+  rehypePlugins: [...siteRehypePlugins, blockInParagraph],
+})
 
-    const env: MarkdownRenderEnv = {
-      id: file,
-      markdownDiagnostics: [],
-      path: file,
-      reportMarkdownDiagnostics: false,
-    }
-    const html = md.render(content, env)
-    const parsed = parse(`<template>\n${html}\n</template>`, { filename: file })
+const CONTENT = 'src/content'
+const args = process.argv.slice(2).filter((arg) => arg !== '--')
+const files = args.length
+  ? args.map((file) => relative(process.cwd(), resolve(file)))
+  : listFiles(CONTENT)
+      .filter((file) => file.endsWith('.md'))
+      .map((file) => `${CONTENT}/${file}`)
 
-    if (env.markdownDiagnostics && env.markdownDiagnostics.length > 0) {
-      hasErrors = true
-      console.log(ansis.red(`\n❌ Markdown syntax issue in: ${file}`))
-      for (const diagnostic of env.markdownDiagnostics)
-        console.log(ansis.yellow(`  ${formatMarkdownDiagnostic(diagnostic, file)}`))
-    }
+let errors = 0
+let warnings = 0
+for (const file of files) {
+  const source = readFileSync(file, 'utf8')
+  const { data, content } = parseFrontmatter(source)
+  // The pipeline sees the body only; positions are shifted back to the file.
+  const offset = source.slice(0, source.length - content.length).split('\n').length - 1
+  const at = (line?: number, column?: number) =>
+    `${file}:${line ? line + offset : 1}:${column ?? 1}`
+  const shift = (reason: string) =>
+    reason.replace(/ at (\d+):(\d+)/g, (_m, line: string, column: string) => {
+      return ` at ${Number(line) + offset}:${column}`
+    })
 
-    if (parsed.errors && parsed.errors.length > 0) {
-      hasErrors = true
-      console.log(ansis.red(`\n❌ Error in: ${file}`))
-
-      const htmlLines = `<template>\n${html}\n</template>`.split('\n')
-
-      for (const err of parsed.errors) {
-        const loc = 'loc' in err ? err.loc : undefined
-        if (!loc) {
-          console.log(ansis.red(`  ${err.message}`))
-          continue
-        }
-
-        const line = loc.start.line
-        const column = loc.start.column
-
-        console.log(ansis.yellow(`  ${err.message} (Generated HTML line: ${line}, col: ${column})`))
-        console.log(ansis.dim('  --- Context ---'))
-        for (let i = Math.max(0, line - 3); i < Math.min(htmlLines.length, line + 2); i++) {
-          const prefix = i === line - 1 ? ansis.red('  > ') : '    '
-          console.log(`${prefix}${htmlLines[i]}`)
-        }
-        console.log(ansis.dim('  ----------------\n'))
-      }
-    }
+  capture.file = undefined
+  const diagnostics: Diagnostic[] = []
+  // Astro prints a failing render's whole error object; the line below says it better.
+  const consoleError = console.error
+  console.error = () => {}
+  try {
+    await processor.render(content, { fileURL: pathToFileURL(resolve(file)), frontmatter: data })
+  } catch (error) {
+    // `file.fail` has already put the message into the file; anything else has not.
+    const message = error as Partial<Diagnostic> & { message?: string }
+    if (!reported().includes(error as Diagnostic))
+      diagnostics.push({
+        line: message.line,
+        column: message.column,
+        reason: message.reason ?? message.message ?? String(error),
+        fatal: true,
+      })
+  } finally {
+    console.error = consoleError
   }
-
-  if (hasErrors) {
-    console.log(ansis.red.bold('\nHTML parsing errors found in markdown files! 👆\n'))
-    process.exit(1)
-  }
-  else {
-    console.log(ansis.green.bold('✅ All markdown files are valid!'))
+  diagnostics.unshift(...reported().map((m) => ({ ...m, fatal: !!m.fatal })))
+  for (const { line, column, reason, fatal } of diagnostics) {
+    if (fatal) errors++
+    else warnings++
+    console.log(`${at(line, column)}  ${fatal ? 'error  ' : 'warning'}  ${shift(reason)}`)
   }
 }
 
-run().catch((e) => {
-  console.error(e)
-  process.exit(1)
-})
+console.log(`[lint:md] ${files.length} file(s): ${errors} error(s), ${warnings} warning(s)`)
+if (errors) process.exitCode = 1

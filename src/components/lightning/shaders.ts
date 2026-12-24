@@ -1,3 +1,7 @@
+/**
+ * GLSL for the lightning engine: the GPGPU position and velocity passes, and
+ * the point sprites that draw the particles.
+ */
 export const positionShader = `
   uniform float uDelta;
 

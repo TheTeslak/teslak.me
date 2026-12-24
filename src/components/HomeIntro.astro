@@ -1,0 +1,58 @@
+---
+import type { StaticPageFrontmatter } from '~/utils/content-schema'
+import { imageSize } from '~/utils/image-dimensions'
+
+interface Props {
+  display: string
+  /** The `pic` frontmatter: the avatar inlined into the title, linked. */
+  pic?: StaticPageFrontmatter['pic']
+}
+const { display, pic } = Astro.props
+// Intrinsic size, so the box is reserved (CSS sets the displayed size).
+const picSize = pic ? await imageSize(pic.src) : undefined
+
+// The run of the title equal to `pic.text` becomes the avatar link; without a
+// text, a link or a match, the title is plain.
+const titleParts = (() => {
+  if (!pic?.text || !pic.link) return { before: '', linked: '', after: display }
+  const idx = display.indexOf(pic.text)
+  if (idx === -1) return { before: '', linked: '', after: display }
+  return {
+    before: display.slice(0, idx),
+    linked: pic.text,
+    after: display.slice(idx + pic.text.length),
+  }
+})()
+---
+
+<div class="prose m-auto mb-8 h-card">
+  <h1 class="homepage-heading slide-enter-50 !mt-0 !mb-2.5 p-name">
+    {pic && titleParts.linked ? (
+      <>
+        {titleParts.before && <span class="title-rest p-note">{titleParts.before}</span>}
+        <a href={pic.link} class="title-pic-link u-url">
+          <img
+            src={pic.src}
+            alt=""
+            width={picSize?.width}
+            height={picSize?.height}
+            class={`title-pic u-photo title-pic--${pic.r ?? 'sm'}`}
+          />
+          <span class="p-name">{titleParts.linked}</span>
+        </a>
+        {titleParts.after && <span class="title-rest p-note">{titleParts.after}</span>}
+      </>
+    ) : (
+      display
+    )}
+  </h1>
+</div>
+
+{/* The contacts, the email line and its popover live in the home.md of each
+    locale: they are content, and the popover only works if the markdown
+    pipeline sees it. */}
+<article class="prose m-auto slide-enter-content">
+  <slot />
+</article>
+
+<!-- Title avatar/glint styles live globally in src/styles/post.css -->

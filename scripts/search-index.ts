@@ -1,175 +1,107 @@
-import type { AsPlainObject, Options } from 'minisearch'
-import type { SupportedLocale } from '../src/locales/config'
+/**
+ * Writes `dist/pagefind/`, the site search index, from the built article and
+ * find pages. Runs after `astro build`.
+ *
+ * The content model decides what is searchable, never the pages' `robots`:
+ * a fallback alias is `noindex` for search engines, yet it is the page a
+ * reader of that locale must find.
+ */
+import type { ContentRoute } from '../src/content-model/site.ts'
+import { readFile, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import fg from 'fast-glob'
-import fs from 'fs-extra'
-import matter from 'gray-matter'
-import MiniSearch from 'minisearch'
-import { getArticleServedLocales } from '../build/article'
-import { contentSourceDirectory } from '../build/constants'
-import { stripMarkdownForSearch } from '../build/content-cleanup'
-import { getFindFiles, getFindServedLocales } from '../build/find'
-import { normalizeFrontmatter } from '../build/frontmatter'
-import { supportedLocales } from '../src/locales/config'
-import { getArticlePath } from '../src/logics/article-path'
-import { getFindPath } from '../src/logics/find-path'
-import { isPostVisible } from '../src/logics/post-visibility'
+import process from 'node:process'
+import * as pagefind from 'pagefind'
+import { loadSite } from '../src/content-model/from-fs.ts'
+import { escapeHtml } from '../src/search/engine.ts'
 
-const MAX_BODY_LENGTH = 10_000
-const SEARCH_OPTIONS: Options<SearchDocument> = {
-  fields: ['title', 'description', 'tags', 'body'],
-  storeFields: ['path', 'title', 'date', 'type', 'lang', 'duration', 'description', 'servedLocales'],
+const outDir = resolve('dist')
+const outputPath = resolve(outDir, 'pagefind')
+
+/** Inside `<article>`, but controls, drawings or other pages' titles, not its text. */
+const NOT_ARTICLE_TEXT = [
+  '.ascii-wrapper',
+  '.table-of-contents',
+  '.header-anchor',
+  '.article-links',
+  '.translation-stats',
+  '.source-backrefs',
+  '.text-copy-button',
+  '.popover-trigger-close-slot',
+  '.photo-error',
+  '.sr-only',
+]
+
+function kindOf({ record }: ContentRoute) {
+  if (record.collection === 'finds') return 'find'
+  return record.data.type.split('+').includes('note') ? 'note' : 'blog'
 }
 
-interface SearchDocument {
-  id: string
-  path: string
-  title: string
-  description: string
-  body: string
-  tags: string
-  type: string
-  date: string
-  lang: string
-  duration: number | null
-  servedLocales: SupportedLocale[]
+function articleOf(html: string, path: string) {
+  const start = html.indexOf('<article')
+  const end = html.lastIndexOf('</article>')
+  if (start < 0 || end < start) throw new Error(`[Search] ${path}: no <article> in the built page`)
+  return html.slice(start, end + '</article>'.length)
 }
 
-interface SearchIndexPayload {
-  version: 1
-  documents: SearchDocument[]
-  index: AsPlainObject
+/**
+ * Pagefind searches every metadata field, so only prose goes there. What the
+ * result card merely shows is a filter: as metadata, the query "note" would
+ * match every note. The empty `image` keeps Pagefind from adding the first
+ * picture's path and alt text to the searchable fields. `lang` picks the index, so it is the locale the page is
+ * served in, not the language of the text.
+ */
+async function toDocument(route: ContentRoute) {
+  const { record, locale, path } = route
+  const article = articleOf(await readFile(resolve(outDir, `${path.slice(1)}.html`), 'utf8'), path)
+  const tags = (attribute: string, values: Record<string, string | number | undefined>) =>
+    Object.entries(values)
+      .filter(([, value]) => value)
+      .map(
+        ([key, value]) =>
+          `<meta data-pagefind-${attribute}="${key}[content]" content="${escapeHtml(String(value))}">`,
+      )
+      .join('')
+  const meta = tags('meta', {
+    title: record.title,
+    description: record.data.description || record.excerpt,
+    tags: record.tags?.join(' '),
+  })
+  const filters = tags('filter', {
+    tier: route.isFallback ? 'served' : 'own',
+    kind: kindOf(route),
+    lang: record.locale,
+    date: record.data.date?.toISOString(),
+    duration: record.duration,
+  })
+  return `<!doctype html><html lang="${locale}"><head><meta data-pagefind-meta="image[content]" content="">${meta}${filters}</head><body>${article}</body></html>`
 }
 
-function normalizeTags(rawTags: unknown): string {
-  if (!rawTags)
-    return ''
-  if (Array.isArray(rawTags)) {
-    return rawTags
-      .filter((t): t is string => typeof t === 'string')
-      .map(t => t.trim().replace(/^#+/, ''))
-      .filter(Boolean)
-      .join(' ')
-  }
-  return ''
-}
-
-function resolveType(rawType?: string): string {
-  const type = rawType || 'blog'
-  if (type.split('+').includes('note'))
-    return 'note'
-  return 'blog'
-}
-
-function toDurationMinutes(duration: unknown): number | null {
-  if (typeof duration === 'number' && Number.isFinite(duration))
-    return Math.max(1, Math.round(duration))
-  if (typeof duration === 'string') {
-    const match = duration.trim().match(/^(\d+)(?:\s*min)?$/i)
-    if (match)
-      return Math.max(1, Number.parseInt(match[1], 10))
-  }
-  return null
-}
-
-function toIsoDate(rawDate: unknown, filePath: string): string {
-  if (!rawDate)
-    return ''
-
-  const date = new Date(rawDate as string | number | Date)
-  if (Number.isNaN(date.getTime()))
-    throw new TypeError(`[Search] Invalid date in ${filePath}: ${String(rawDate)}`)
-
-  return date.toISOString()
+function check(errors: string[]) {
+  if (errors.length) throw new Error(`[Search] ${errors.join('\n')}`)
 }
 
 async function buildSearchIndex() {
-  const documents: SearchDocument[] = []
+  const site = await loadSite()
+  const routes = site.allRoutes().filter((route) => route.record.visible)
+  if (!routes.length)
+    throw new Error('[Search] No visible pages: refusing to write an empty index.')
 
-  for (const locale of supportedLocales) {
-    const pattern = `pages/${locale}/${fg.escapePath(contentSourceDirectory)}/*.md`
-    const files = await fg(pattern)
-
-    for (const filePath of files) {
-      // Skip index and catch-all routes
-      const filename = filePath.split('/').pop() || ''
-      if (filename === 'index.md' || filename.startsWith('['))
-        continue
-
-      const raw = await fs.readFile(filePath, 'utf-8')
-      const { data, content } = matter(raw)
-      const frontmatter = normalizeFrontmatter(data, content, filePath)
-
-      // Skip invisible posts
-      if (!isPostVisible(frontmatter))
-        continue
-
-      const slug = filename.replace(/\.md$/, '')
-      const path = getArticlePath(locale, slug)
-      const id = path.slice(1)
-
-      const body = stripMarkdownForSearch(content).slice(0, MAX_BODY_LENGTH)
-
-      documents.push({
-        id,
-        path,
-        title: frontmatter.title || slug,
-        description: frontmatter.description || frontmatter.excerpt || '',
-        body,
-        tags: normalizeTags(frontmatter.tags || frontmatter.hashtags),
-        type: resolveType(frontmatter.type),
-        date: toIsoDate(frontmatter.date, filePath),
-        lang: frontmatter.lang || locale,
-        duration: toDurationMinutes(frontmatter.duration),
-        servedLocales: getArticleServedLocales(locale, slug),
-      })
-    }
+  const { index, errors } = await pagefind.createIndex({ excludeSelectors: NOT_ARTICLE_TEXT })
+  check(errors)
+  for (const route of routes) {
+    const added = await index!.addHTMLFile({ url: route.path, content: await toDocument(route) })
+    check(added.errors)
   }
-
-  for (const filePath of await getFindFiles()) {
-    const filename = filePath.split('/').pop() || ''
-    if (filename === 'index.md' || filename.startsWith('['))
-      continue
-
-    const raw = await fs.readFile(filePath, 'utf-8')
-    const { data, content } = matter(raw)
-    const frontmatter = normalizeFrontmatter(data, content, filePath)
-    if (!isPostVisible(frontmatter))
-      continue
-
-    const slug = filename.replace(/\.md$/, '')
-    const path = getFindPath('en', slug)
-    documents.push({
-      id: path.slice(1),
-      path,
-      title: frontmatter.title || slug,
-      description: frontmatter.description || frontmatter.excerpt || '',
-      body: stripMarkdownForSearch(content).slice(0, MAX_BODY_LENGTH),
-      tags: normalizeTags(frontmatter.tags || frontmatter.hashtags),
-      type: 'find',
-      date: toIsoDate(frontmatter.date, filePath),
-      lang: 'en',
-      duration: toDurationMinutes(frontmatter.duration),
-      servedLocales: getFindServedLocales(),
-    })
-  }
-
-  // Each physical translation remains searchable; aliases only affect its destination URL.
-
-  const miniSearch = new MiniSearch<SearchDocument>(SEARCH_OPTIONS)
-  miniSearch.addAll(documents)
-
-  const payload: SearchIndexPayload = {
-    version: 1,
-    documents,
-    index: miniSearch.toJSON(),
-  }
-
-  const outputPath = resolve('public/search-index.json')
-  await fs.writeJSON(outputPath, payload)
-
-  const sizeKB = (JSON.stringify(payload).length / 1024).toFixed(1)
-  console.log(`[Search] Generated build-time index: ${documents.length} documents, ${sizeKB} KB → public/search-index.json`)
+  await rm(outputPath, { recursive: true, force: true })
+  check((await index!.writeFiles({ outputPath })).errors)
+  console.log(`[Search] ${routes.length} pages → dist/pagefind/`)
 }
 
-buildSearchIndex()
+try {
+  await buildSearchIndex()
+} catch (error) {
+  console.error(error)
+  process.exitCode = 1
+} finally {
+  await pagefind.close()
+}

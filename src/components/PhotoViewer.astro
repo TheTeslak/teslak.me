@@ -1,0 +1,52 @@
+---
+/**
+ * The photo viewer's overlay, server-rendered and localised, parked in a
+ * `<template>` until `src/scripts/photo-viewer.ts` clones it into `<body>`.
+ * The `data-label-*` attributes
+ * are PhotoSwipe's button titles and error text. Behaviour, states and the
+ * modal-stack registration: photo-viewer.ts; styles: photo-viewer.css.
+ */
+import type { SupportedLocale } from '~/utils/i18n'
+import { makeT } from '~/utils/i18n'
+
+interface Props {
+  locale: SupportedLocale
+}
+const t = makeT(Astro.props.locale)
+---
+
+<template
+  data-photo-viewer
+  data-label-close={t('nav-close')}
+  data-label-zoom={t('image-zoom')}
+  data-label-previous={t('image-previous')}
+  data-label-next={t('image-next')}
+  data-label-error={t('image-load-error')}
+>
+  <div
+    class="photo-lightbox-overlay"
+    data-modal-layer
+    role="dialog"
+    aria-modal="true"
+    aria-label={t('a11y-image-preview')}
+    tabindex="-1"
+  >
+    <span
+      class="photo-lightbox-position sr-only"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></span>
+    <div class="photo-lightbox-loading">
+      <span role="status" data-photo-viewer-status>
+        {t('image-loading')}
+      </span>
+      <a data-photo-viewer-original target="_blank" rel="noopener noreferrer" hidden>
+        {t('image-open-original')}
+      </a>
+      <button type="button" data-photo-viewer-close>
+        {t('nav-close')}
+      </button>
+    </div>
+  </div>
+</template>

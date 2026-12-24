@@ -1,5 +1,5 @@
-Source for [teslak.me](https://teslak.me)
+Source for [teslak.me](https://teslak.me), my personal website in six languages.
 
-A refined evolution of [antfu.me](https://github.com/antfu/antfu.me), featuring hundreds of personal enhancements and custom improvements.
+Originally a fork of [antfu.me](https://github.com/antfu/antfu.me), with hundreds of changes and eventually a complete rewrite in Astro.
 
-(work in progress)
+[Colophon](https://teslak.me/en/colophon) · [About me](https://teslak.me/en/who-is-teslak)

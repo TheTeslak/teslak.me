@@ -1,0 +1,198 @@
+---
+import type { SupportedLocale } from '~/utils/i18n'
+import { getContent } from '~/content-model/from-astro'
+import { externalFindsLang, finds } from '~/data/finds'
+import { getFindPath } from '~/utils/find-path'
+import { extractDomain, formatDate, getLanguageTag, makeT } from '~/utils/i18n'
+
+interface Props {
+  locale: SupportedLocale
+}
+const { locale } = Astro.props
+const t = makeT(locale)
+
+/**
+ * Two kinds of find share one dated list: external
+ * links from `src/data/finds.ts` and internal pages from the `finds`
+ * collection. Externals link out and show their domain; internal ones link to
+ * `/{locale}/finds/{slug}` and show whether the text is synthetic.
+ *
+ * "Earlier" stays externals-only: it is the bucket for links with no date, and
+ * an internal page always has one.
+ */
+type ListItem =
+  | {
+      kind: 'external'
+      key: string
+      title: string
+      desc?: string
+      date?: string
+      url: string
+      lang: SupportedLocale
+    }
+  | {
+      kind: 'internal'
+      key: string
+      slug: string
+      lang: SupportedLocale
+      title: string
+      desc?: string
+      date: string
+      ai: boolean
+    }
+
+type ExternalItem = Extract<ListItem, { kind: 'external' }>
+
+const externalItems: ExternalItem[] = finds.map((item) => ({
+  kind: 'external',
+  key: `external:${item.id}`,
+  title: item.title,
+  desc: item.desc,
+  date: item.date,
+  url: item.url,
+  lang: externalFindsLang,
+}))
+
+// A listed find is visible, so it has a date.
+const internalItems: ListItem[] = (await getContent()).site
+  .listFor(locale, 'find')
+  .flatMap(({ slug, title, data, excerpt }) =>
+    data.date
+      ? [
+          {
+            kind: 'internal' as const,
+            key: `internal:${slug}`,
+            slug,
+            lang: data.lang,
+            title,
+            desc: data.description || excerpt,
+            date: data.date.toISOString(),
+            ai: data.ai === true,
+          },
+        ]
+      : [],
+  )
+
+const allFinds = [...externalItems, ...internalItems]
+const activeFinds = allFinds
+  .filter((item) => !!item.date)
+  .sort((a, b) => +new Date(b.date!) - +new Date(a.date!))
+const archivedFinds = externalItems.filter((item) => !item.date)
+// Titles and descriptions keep their own language for screen readers and
+// hyphenation; the date and labels around them stay in the page's.
+const textLang = (item: ListItem) => (item.lang === locale ? undefined : getLanguageTag(item.lang))
+---
+
+<div class="prose m-auto" style="contain: layout;">
+  {allFinds.length === 0 && <div class="py-2 op50 slide-enter">{t('state-empty')}</div>}
+
+  {allFinds.length > 0 && (
+    <>
+      <div
+        class="text-base opacity-35 mt-0 mb-10 leading-relaxed max-w-xl slide-enter"
+        style="--enter-stage: 0; --enter-step: 60ms;"
+        set:html={t('finds-telegram-promo')}
+      />
+
+      {activeFinds.length > 0 && (
+        <div class="mb-10">
+          {activeFinds.map((item, idx) => (
+            <div
+              class="slide-enter"
+              data-find-key={item.key}
+              style={`--enter-stage: ${idx + 1}; --enter-step: 60ms;`}
+            >
+              <a
+                href={item.kind === 'external' ? item.url : getFindPath(locale, item.slug)}
+                target={item.kind === 'external' ? '_blank' : undefined}
+                rel={item.kind === 'external' ? 'noopener noreferrer' : undefined}
+                class="item block font-normal mb-6 mt-2 no-underline"
+              >
+                <div class="no-underline flex flex-col gap-1">
+                  <div class="title text-xl leading-1.2em flex gap-1.5 flex-wrap items-center">
+                    <span class="align-middle" lang={textLang(item)}>
+                      {item.title}
+                    </span>
+                    {item.kind === 'external' && (
+                      <span
+                        class="op45 flex-none self-center text-base i-carbon-arrow-up-right"
+                        title={t('tooltip-external-link')}
+                        aria-hidden="true"
+                      ></span>
+                    )}
+                  </div>
+                  {item.desc && (
+                    <div class="desc text-xl opacity-75 font-normal mt-1" lang={textLang(item)}>
+                      {item.desc}
+                    </div>
+                  )}
+                  <div class="flex gap-2 items-center text-base op60 mt-0.5">
+                    {item.date && <span>{formatDate(item.date, true, locale)}</span>}
+                    {item.kind === 'external' ? (
+                      <>
+                        {item.date && <span>·</span>}
+                        <span>{extractDomain(item.url)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>·</span>
+                        <span>
+                          {item.ai ? t('badge-synthetic-trigger') : t('badge-synthesis-trigger')}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </a>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {archivedFinds.length > 0 && (
+        <div class="mt-12">
+          <div
+            class="select-none mt-10 mb-6 slide-enter text-base font-bold opacity-35"
+            style={`--enter-stage: ${activeFinds.length + 1}; --enter-step: 60ms;`}
+          >
+            {t('finds-earlier')}
+          </div>
+          {archivedFinds.map((item, idx) => (
+            <div
+              class="slide-enter"
+              style={`--enter-stage: ${activeFinds.length + idx + 2}; --enter-step: 60ms;`}
+            >
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="item block font-normal mb-6 mt-2 no-underline"
+              >
+                <div class="no-underline flex flex-col gap-1">
+                  <div class="title text-xl leading-1.2em flex gap-1.5 flex-wrap items-center">
+                    <span class="align-middle" lang={textLang(item)}>
+                      {item.title}
+                    </span>
+                    <span
+                      class="op45 flex-none self-center text-base i-carbon-arrow-up-right"
+                      title={t('tooltip-external-link')}
+                      aria-hidden="true"
+                    ></span>
+                  </div>
+                  {item.desc && (
+                    <div class="desc text-xl opacity-75 font-normal mt-1" lang={textLang(item)}>
+                      {item.desc}
+                    </div>
+                  )}
+                  <div class="flex gap-2 items-center text-base op60 mt-0.5">
+                    <span>{extractDomain(item.url)}</span>
+                  </div>
+                </div>
+              </a>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  )}
+</div>

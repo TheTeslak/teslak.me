@@ -1,0 +1,951 @@
+/*
+ * The custom Markdown components (src/markdown/components/): tweet, media card, text copy,
+ * YouTube embed, article links, spoiler, translation stats, popover, ASCII art, lightning glow.
+ */
+
+/* Cascade layer `prose`: see src/styles/layers.css. */
+@layer prose {
+  /* ==== Tweet ==== */
+  /* The status link (`.tweet-link`) covers the whole card; links inside the
+     tweet text sit above it. */
+  .tweet-card {
+    position: relative;
+    display: block;
+    margin: 1.5em 0;
+    padding: 1rem 1.15rem;
+    border: 1px solid rgba(125, 125, 125, 0.25);
+    border-radius: var(--radius-block);
+    text-decoration: none !important;
+    color: inherit;
+    background: rgba(125, 125, 125, 0.04);
+    transition:
+      background-color var(--hover-out) ease,
+      border-color var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tweet-card:hover {
+      transition-duration: var(--hover-in);
+      background: rgba(125, 125, 125, 0.07);
+      border-color: rgba(125, 125, 125, 0.4);
+    }
+  }
+  .tweet-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+  }
+  .tweet-avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    object-fit: cover;
+  }
+  .tweet-meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+  .tweet-author {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .tweet-handle {
+    font-size: 0.85rem;
+    opacity: 0.55;
+  }
+  .tweet-icon {
+    margin-left: auto;
+    font-size: 1.1rem;
+    opacity: 0.5;
+  }
+  .tweet-body {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .tweet-date {
+    display: block;
+    margin-top: 0.6rem;
+    font-size: 0.78rem;
+    opacity: 0.45;
+  }
+  /* The `:hover` form outranks `.prose a:hover` (markdown.css, same layer,
+     another stylesheet) without depending on which stylesheet loads first. */
+  .tweet-card a.tweet-link,
+  .tweet-card a.tweet-link:hover {
+    color: inherit;
+    border: 0;
+    text-decoration: none;
+  }
+  .tweet-card a.tweet-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .tweet-card a.tweet-link:focus-visible {
+    outline: none;
+  }
+  .tweet-card:has(a.tweet-link:focus-visible) {
+    outline: 2px solid rgb(125 125 125 / 55%);
+    outline-offset: 2px;
+  }
+  .tweet-body a {
+    position: relative;
+    z-index: 1;
+  }
+  .tweet-body > :first-child {
+    margin-top: 0;
+  }
+  .tweet-body > :last-child {
+    margin-bottom: 0;
+  }
+  /* ==== MediaCard ==== */
+  .media-card-figure {
+    overflow: hidden;
+    border-radius: 6px;
+    box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  html.dark .media-card-figure {
+    box-shadow: 2px 4px 16px rgba(0, 0, 0, 0.45);
+  }
+
+  .media-card-figure img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .media-card-figure.has-ratio img {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .media-card-title {
+    font-weight: 600;
+    color: var(--fg-deep);
+    line-height: 1.3;
+  }
+
+  .media-card-subtitle {
+    color: var(--fg-light);
+    line-height: 1.4;
+    margin-top: 0.1em;
+  }
+
+  .media-card-desc {
+    line-height: 1.6;
+    margin-top: 0.35em;
+  }
+
+  /* Float */
+
+  .media-card--float {
+    display: flow-root;
+  }
+
+  .media-card-float-block {
+    float: left;
+    width: 140px;
+    margin: 0.35em 1.5em 0.75em 0;
+  }
+
+  .media-card--float .media-card-meta {
+    margin-top: 0.5em;
+  }
+
+  .media-card--float .media-card-title {
+    font-size: 0.95rem;
+  }
+
+  .media-card--float .media-card-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .media-card--float > p:first-of-type {
+    margin-top: 0;
+  }
+
+  /* Aside */
+
+  .media-card--aside {
+    display: flex;
+    gap: 1.5em;
+    align-items: flex-start;
+    margin: 0.75em 0 1.5em;
+  }
+
+  .media-card--aside .media-card-figure {
+    width: 140px;
+    flex-shrink: 0;
+  }
+
+  .media-card-info {
+    flex: 1;
+    margin-block: auto;
+  }
+
+  .media-card--aside .media-card-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .media-card--aside .media-card-desc {
+    font-size: 0.95rem;
+  }
+
+  /* Mobile */
+
+  @media (max-width: 640px) {
+    .media-card-float-block {
+      float: none;
+      display: flex;
+      gap: 0.85em;
+      width: 100%;
+      align-items: center;
+      margin: 0 0 0.5em;
+    }
+
+    .media-card-float-block .media-card-figure {
+      width: 96px;
+      flex-shrink: 0;
+    }
+
+    .media-card-float-block .media-card-meta {
+      margin-top: 0;
+    }
+
+    .media-card--aside {
+      gap: 1em;
+    }
+
+    .media-card--aside .media-card-figure {
+      width: 96px;
+    }
+  }
+  /* ==== TextCopy (utilities in the markup) ==== */
+  .text-copy-button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .text-copy.is-copied .text-copy-icon {
+    display: none;
+  }
+  .text-copy:not(.is-copied) .text-copy-feedback {
+    display: none;
+  }
+  .prose :is(a, button).pill-button,
+  .info-popover-trigger::before {
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+  /* ==== Pill buttons (ArticleActions.astro, the home page's contacts) ==== */
+  /* The resting rule times the way out, `:hover` the way in: leaving is slower,
+     so the pill lets go softly. */
+  .prose :is(a, button).pill-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1rem 0 0.875rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--pill-bg);
+    color: color-mix(in srgb, var(--fg) 80%, transparent);
+    font-size: var(--p-fs);
+    font-weight: inherit;
+    line-height: 1.5rem;
+    text-decoration: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--hover-out) ease,
+      color var(--hover-out) ease;
+  }
+  .pill-button > [aria-hidden] {
+    flex: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .prose :is(a, button).pill-button:hover {
+      background: var(--pill-bg-hover);
+      color: var(--fg);
+      transition-duration: var(--hover-in);
+    }
+  }
+  .prose :is(a, button).pill-button:active {
+    background: var(--pill-bg-active);
+    transition-duration: var(--press);
+  }
+  .prose :is(a, button).pill-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  /* Four contacts make an even two by two. */
+  @media (max-width: 640px) {
+    .pill-row > .pill-button {
+      flex: 1 1 40%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .prose :is(a, button).pill-button {
+      transition: none;
+    }
+  }
+  /* ==== Copy buttons (src/scripts/copy-actions.ts) ==== */
+  .is-copied > .copy-icon,
+  :not(.is-copied) > .copied-icon {
+    display: none;
+  }
+  /* ==== YouTubeEmbed (radius, shadow and breakout are utilities in the markup) ==== */
+  .youtube-embed {
+    position: relative;
+    margin-block: 1.75em !important;
+    overflow: hidden;
+    background: #000;
+  }
+  .youtube-embed iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .youtube-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+  }
+  /* `.youtube-embed` (the poster's only parent) outranks `.prose img`
+     (prose.css, same layer, another stylesheet) without depending on which
+     stylesheet loads first. */
+  .youtube-embed .youtube-poster img {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+    display: block;
+  }
+  .youtube-play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 60px;
+    height: 60px;
+    color: white;
+    opacity: 0.75;
+    transition: opacity var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .youtube-poster:hover .youtube-play {
+      opacity: 1;
+      transition-duration: var(--hover-in);
+    }
+  }
+  .youtube-poster:focus-visible .youtube-play {
+    transition: none;
+    opacity: 1;
+  }
+  /* ==== ArticleLinks ==== */
+  .article-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 1rem 0;
+  }
+
+  .article-link-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    /* No bottom padding: the card border cuts the masked excerpt. */
+    padding: 1rem 1.15rem 0;
+    text-decoration: none !important;
+    overflow: hidden;
+    color: inherit !important;
+  }
+
+  .article-link-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .article-link-excerpt {
+    font-size: 1rem;
+    line-height: 1.5;
+    height: 4.125em; /* 2.75 lines — cut by card border */
+    opacity: 0.9;
+    -webkit-mask-image: linear-gradient(to bottom, black 60%, rgba(0, 0, 0, 0.15) 100%);
+    mask-image: linear-gradient(to bottom, black 60%, rgba(0, 0, 0, 0.15) 100%);
+  }
+
+  /* PhotoShowcase: see photos.css (shared with the /photos grid). */
+  /* ==== Spoiler ==== */
+  .spoiler {
+    background: rgba(125, 125, 125, 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: var(--radius-block);
+    margin: 1.25em 0;
+    overflow: hidden;
+    transition:
+      border-radius 0.25s ease,
+      background-color var(--hover-out) ease;
+  }
+
+  .spoiler-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.7em 1em;
+    cursor: pointer;
+    font-size: inherit;
+    font-weight: 500;
+    color: var(--fg-deep);
+    user-select: none;
+    list-style: none;
+    transition: background-color var(--hover-out) ease;
+  }
+
+  .spoiler-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    /* When closed, only the summary gets the hover background */
+    .spoiler-summary:hover {
+      transition-duration: var(--hover-in);
+      background: rgba(125, 125, 125, 0.08);
+    }
+
+    /* When open and hovering on the summary, highlight the entire spoiler */
+    .spoiler[open]:has(> .spoiler-summary:hover) {
+      transition-duration: var(--hover-in);
+      background: rgba(125, 125, 125, 0.14);
+    }
+
+    /* Suppress the summary's own hover background when open to avoid double layer */
+    .spoiler[open] > .spoiler-summary:hover {
+      transition-duration: var(--hover-in);
+      background: transparent;
+    }
+  }
+  .spoiler-arrow {
+    font-size: 1.15em;
+    opacity: 0.5;
+    flex-shrink: 0;
+    transition:
+      transform 0.25s ease,
+      opacity 0.25s ease;
+  }
+
+  .spoiler[open] > .spoiler-summary .spoiler-arrow {
+    transform: rotate(90deg);
+    opacity: 0.8;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spoiler-arrow {
+      transition: opacity var(--hover-in) ease;
+    }
+  }
+
+  .spoiler-content {
+    padding: 0 1em 0.8em;
+    font-size: inherit;
+    color: var(--fg);
+    overflow: hidden;
+  }
+
+  .spoiler-content > *:first-child {
+    margin-top: 0;
+  }
+
+  .spoiler-content > *:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Sources block — only overrides that differ from the base spoiler */
+  .sources-block {
+    margin: 2em 0 0;
+  }
+
+  /* ==== muted spans ==== */
+  .prose .muted {
+    opacity: 0.7;
+  }
+
+  /* ==== TranslationStats ==== */
+  /*
+   * The rows are links (they work without JS), so the prose link look (border,
+   * colour, weight, transition) is reset here. translation-stats.ts sets
+   * `flag-fallback` once on <html>. Nothing uses this font-family unless that
+   * class is present, so the font is never requested otherwise;
+   * `unicode-range` limits it to flags.
+   */
+  @font-face {
+    font-family: 'Twemoji Country Flags';
+    src: url('../assets/fonts/TwemojiCountryFlags.woff2') format('woff2');
+    font-display: swap;
+    unicode-range:
+      U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074,
+      U+E0077, U+E007F;
+  }
+
+  .flag-fallback .translation-flag {
+    font-family: 'Twemoji Country Flags', sans-serif;
+  }
+  .translation-stats {
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+  .translation-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+  }
+  .translation-name,
+  .translation-greeting {
+    grid-area: 1 / 1;
+    transition:
+      opacity var(--hover-out) ease,
+      transform var(--hover-out) var(--ease-out);
+  }
+  .translation-greeting {
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .translation-stats-item:hover .translation-name.is-hoverable {
+      transition-duration: var(--hover-in);
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    .translation-stats-item:hover .translation-greeting {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .translation-stage > :is(.translation-name, .translation-greeting) {
+      transform: none !important;
+    }
+  }
+  .translation-stats .translation-stats-item,
+  .translation-stats .translation-stats-item:hover {
+    border: 0;
+    font-weight: inherit;
+    text-decoration: none;
+  }
+  .translation-stats .translation-stats-item {
+    background: rgba(125, 125, 125, 0.08);
+    color: inherit;
+    transition: background-color var(--hover-out) ease;
+  }
+  .translation-stats .translation-stats-item.is-current {
+    background: rgba(125, 125, 125, 0.16);
+    font-weight: 600;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .translation-stats .translation-stats-item.is-clickable:hover {
+      transition-duration: var(--hover-in);
+      background: rgba(125, 125, 125, 0.14);
+    }
+  }
+  .translation-stats-item:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+    z-index: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .translation-stats:has(.is-clickable:hover) .current-dot {
+      opacity: 0;
+    }
+  }
+
+  /* ==== Popover ==== */
+  /*
+   * The surface has two states — closed (the base rule) and `.is-open` — each
+   * carrying its own transition, so entrance and exit need no class swaps.
+   */
+  .info-popover-root {
+    display: inline-block;
+    vertical-align: baseline;
+    --info-popover-trigger-color: var(--fg, #555);
+  }
+  html.dark .info-popover-root {
+    --info-popover-trigger-color: var(--fg, #bbb);
+  }
+  .info-popover-root.is-muted {
+    --info-popover-trigger-color: var(--fg-light, #888);
+  }
+  /* `size` prop: `inherit` is the default and adds no class. */
+  .info-popover-root.size-prose {
+    font-size: var(--p-fs, 1.25rem);
+    line-height: var(--p-lh, 1.75);
+  }
+  .info-popover-root.size-sm {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  @media (max-width: 767px) {
+    .info-popover-root.size-prose {
+      font-size: var(--p-fs, 1.125rem);
+      line-height: var(--p-lh, 1.6);
+    }
+  }
+  .info-popover-content {
+    display: none;
+  }
+
+  .info-popover-trigger {
+    position: relative;
+    z-index: 0;
+    isolation: isolate;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    margin: 0 0.02em;
+    border: 0;
+    border-radius: 0.35em;
+    padding: 0 0.5em 0.025em;
+    background: transparent;
+    color: var(--info-popover-trigger-color, inherit);
+    font: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color var(--hover-out) ease,
+      transform var(--hover-out) var(--ease-out);
+  }
+  .info-popover-trigger::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: rgb(125 125 125 / 14%);
+    content: '';
+    opacity: 0.9;
+    transform: scaleX(0.94);
+    transform-origin: center;
+    transition:
+      background-color var(--hover-out) ease,
+      opacity var(--hover-out) ease,
+      transform var(--hover-out) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .info-popover-trigger:hover,
+    .info-popover-trigger:hover::before {
+      transition-duration: var(--hover-in);
+    }
+    .info-popover-trigger:hover {
+      color: var(--fg, inherit);
+    }
+    .info-popover-trigger:hover::before {
+      background: rgb(125 125 125 / 20%);
+      opacity: 1;
+      transform: scaleX(1.01);
+    }
+  }
+  .info-popover-trigger.is-open {
+    color: var(--fg, inherit);
+  }
+  .info-popover-trigger.is-open::before {
+    background: rgb(125 125 125 / 20%);
+    opacity: 1;
+    transform: scaleX(1.01);
+  }
+  .info-popover-trigger:focus-visible {
+    outline: 2px solid rgb(125 125 125 / 55%);
+    outline-offset: 2px;
+  }
+  .info-popover-trigger:active {
+    transition-duration: var(--press);
+    transform: translateY(1px) scale(0.98);
+  }
+
+  /* The close icon grows out of the trigger while the popover is open. */
+  .popover-trigger-close-slot {
+    display: inline-flex;
+    align-items: center;
+    width: 0;
+    margin-inline-start: 0;
+    overflow: hidden;
+    color: inherit;
+    opacity: 0;
+    transition:
+      color 160ms ease,
+      opacity 80ms ease,
+      width 160ms cubic-bezier(0.4, 0, 1, 1) 60ms,
+      margin-inline-start 160ms cubic-bezier(0.4, 0, 1, 1) 60ms;
+  }
+  .info-popover-trigger.is-open .popover-trigger-close-slot {
+    width: 0.9em;
+    margin-inline-start: 0.16em;
+    opacity: 0.46;
+    transition:
+      color 160ms ease,
+      width 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      margin-inline-start 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 110ms ease 70ms;
+  }
+  .popover-trigger-close-icon {
+    display: block;
+    flex: 0 0 0.9em;
+    width: 0.9em;
+    height: 0.9em;
+    line-height: 1;
+    vertical-align: middle;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .info-popover-trigger:hover .popover-trigger-close-slot {
+      opacity: 0.85;
+    }
+  }
+
+  /* Body-level surface: `left`, `top` and the transform origin are set by
+     src/scripts/popover.ts. */
+  .info-popover-surface {
+    --info-popover-bg: rgb(255 255 255 / 97%);
+    --info-popover-border: rgb(0 0 0 / 11%);
+    position: fixed;
+    z-index: 450;
+    width: max-content;
+    max-width: min(25rem, calc(100vw - 28px));
+    border: 1px solid var(--info-popover-border);
+    border-radius: var(--radius-block);
+    background: var(--info-popover-bg);
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.02),
+      0 6px 12px rgba(0, 0, 0, 0.03),
+      0 16px 32px rgba(0, 0, 0, 0.05);
+    color: #555;
+    font-size: 1rem;
+    line-height: 1.5;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px) scale(0.97);
+    transform-origin: var(--popover-origin-x) var(--popover-origin-y);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition:
+      opacity 140ms ease,
+      transform 140ms var(--ease-out),
+      visibility 140ms step-end;
+  }
+  .info-popover-surface.is-top {
+    transform: translateY(4px) scale(0.97);
+  }
+  .info-popover-surface.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 180ms ease,
+      transform 200ms var(--ease-out),
+      visibility 0s;
+  }
+  html.dark .info-popover-surface {
+    --info-popover-bg: #191919;
+    --info-popover-border: rgb(255 255 255 / 13%);
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.25),
+      0 8px 16px rgba(0, 0, 0, 0.35),
+      0 20px 40px rgba(0, 0, 0, 0.55);
+    color: #bbb;
+  }
+  .info-popover-body {
+    position: relative;
+    z-index: 1;
+    min-width: min(15rem, calc(100vw - 48px));
+    padding: 0.85rem 1.1rem 0.9rem;
+  }
+  .info-popover-body > *:first-child {
+    margin-top: 0;
+  }
+  .info-popover-body > *:last-child {
+    margin-bottom: 0;
+  }
+  .info-popover-body p {
+    margin: 0;
+  }
+  .info-popover-body p + p {
+    margin-top: 0.5rem;
+  }
+  .info-popover-body .muted {
+    opacity: 0.7;
+  }
+  /* Content `<p>` inside a popover, kept a span so it can sit in the trigger's
+     paragraph (remark-popover-paragraphs.ts). */
+  .info-popover-p {
+    display: block;
+    margin: 0;
+  }
+  .info-popover-p + .info-popover-p {
+    margin-top: 0.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .info-popover-trigger:active,
+    .info-popover-trigger::before,
+    .info-popover-trigger:hover::before,
+    .info-popover-trigger.is-open::before {
+      transform: none;
+    }
+    .info-popover-trigger,
+    .info-popover-trigger::before,
+    .popover-trigger-close-slot,
+    .info-popover-trigger.is-open .popover-trigger-close-slot {
+      transition: none;
+    }
+    .info-popover-surface,
+    .info-popover-surface.is-open {
+      transform: none;
+      transition:
+        opacity 1ms linear,
+        visibility 1ms step-end;
+    }
+  }
+
+  /* ==== ASCII art ==== */
+  /* A 2 KB Braille-only subset, so the art renders the same on every OS.
+     /fonts/* is cached immutable, so the filename carries the content hash
+     (sha256 prefix). */
+  @font-face {
+    font-family: 'ASCII Braille';
+    src: url('/fonts/ascii-braille-8ecc5f81.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+2800-28FF;
+  }
+  .ascii-wrapper {
+    max-width: 100%;
+    overflow: visible;
+    outline: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .ascii-wrapper:focus-visible {
+    outline: 2px solid rgb(125 125 125 / 55%);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+  /* Two classes: it has to outrank `.prose pre` (font-size 0.875em), or the
+     art renders at 17.5px, not 0.95rem. */
+  .ascii-wrapper .ascii-art {
+    font-family: 'ASCII Braille', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.95rem;
+    line-height: 1 !important;
+    letter-spacing: -0.16em;
+    white-space: pre !important;
+    overflow: visible !important;
+    width: fit-content;
+    max-width: 100%;
+    color: var(--fg);
+    margin: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    border: 0 !important;
+    cursor: pointer;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    transition:
+      color var(--hover-out) ease,
+      opacity var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ascii-wrapper:hover .ascii-art {
+      transition-duration: var(--hover-in);
+      opacity: 0.65;
+    }
+  }
+  .ascii-wrapper.is-flashing .ascii-art {
+    opacity: 0.42 !important;
+  }
+
+  /* Sparks: appended by src/scripts/ascii-art.ts at the pointer position. */
+  .ascii-float-text {
+    position: absolute;
+    pointer-events: none;
+    user-select: none;
+    white-space: nowrap;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--fg);
+    line-height: 1;
+    z-index: 20;
+    will-change: transform, opacity;
+    animation: ascii-float-up 2s ease-out forwards;
+  }
+  .ascii-float-text.is-error {
+    color: #ef4444;
+  }
+  html.dark .ascii-float-text.is-error {
+    color: #f87171;
+  }
+  .ascii-float-text.is-reduced {
+    animation: ascii-fade-reduced 1.4s ease-out forwards;
+    transform: translate(-50%, -50%);
+  }
+  @keyframes ascii-float-up {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, calc(-50% - 64px));
+    }
+  }
+  @keyframes ascii-fade-reduced {
+    0% {
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* ==== LightningGlow ==== */
+  /* Both states are server-rendered (rehype-components.ts) and toggled with
+     `hidden` by lightning-glow.ts; the utilities on them (`flex`, `block`)
+     would otherwise outrank the reset's `[hidden]`. Before the element is
+     defined, a reduced-motion reader already gets the SVG rather than an empty
+     box. */
+  .lightning-glow [hidden] {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lightning-glow:not(:defined) [data-lightning-fallback] {
+      display: flex;
+    }
+    .lightning-glow:not(:defined) [data-lightning-canvas] {
+      display: none;
+    }
+  }
+}

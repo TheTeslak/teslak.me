@@ -1,0 +1,53 @@
+{
+  "/images/avatars.avif": {
+    "width": 2304,
+    "height": 1568,
+    "hash": "ca1b9994fb",
+    "variants": [
+      {
+        "width": 800,
+        "src": "/image-variants/avatars.ca1b9994fb.800w.avif"
+      },
+      {
+        "width": 1600,
+        "src": "/image-variants/avatars.ca1b9994fb.1600w.avif"
+      }
+    ]
+  },
+  "/images/multilang.avif": {
+    "width": 1800,
+    "height": 1020,
+    "hash": "fbed8a7de3",
+    "variants": [
+      {
+        "width": 800,
+        "src": "/image-variants/multilang.fbed8a7de3.800w.avif"
+      },
+      {
+        "width": 1600,
+        "src": "/image-variants/multilang.fbed8a7de3.1600w.avif"
+      }
+    ]
+  },
+  "/images/nobel-scene.avif": {
+    "width": 1952,
+    "height": 1294,
+    "hash": "55a9f1caf7",
+    "variants": [
+      {
+        "width": 800,
+        "src": "/image-variants/nobel-scene.55a9f1caf7.800w.avif"
+      },
+      {
+        "width": 1600,
+        "src": "/image-variants/nobel-scene.55a9f1caf7.1600w.avif"
+      }
+    ]
+  },
+  "/images/nobel.avif": {
+    "width": 1448,
+    "height": 1080,
+    "hash": "5c2733b843",
+    "variants": []
+  }
+}

@@ -1,200 +1,127 @@
+/**
+ * Full-content RSS / Atom / JSON Feed generation: real rendered HTML (not
+ * stripped text), absolute URLs, audio enclosures/attachments, per-locale feed
+ * metadata, JSON Feed 1.1.
+ */
 import type { FeedOptions, Item } from 'feed'
-import type { SupportedLocale } from '../src/locales/config'
-import { basename, dirname, resolve } from 'node:path'
-import fg from 'fast-glob'
+import type { ContentRecord } from '../src/content-model/record.ts'
+import type { SupportedLocale } from '../src/locales/config.ts'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+import process from 'node:process'
+import { pathToFileURL } from 'node:url'
+import { createMarkdownProcessor } from '@astrojs/markdown-remark'
 import { Feed } from 'feed'
-import fs from 'fs-extra'
-import matter from 'gray-matter'
-import { createMarkdownExit } from 'markdown-exit'
-import anchor from 'markdown-it-anchor'
-import GitHubAlerts from 'markdown-it-github-alerts'
-import LinkAttributes from 'markdown-it-link-attributes'
-import { contentSourceDirectory } from '../build/constants'
-import { getFindFiles } from '../build/find'
-import { normalizeFrontmatter } from '../build/frontmatter'
-import { useMarkdownItPlugin } from '../build/markdown-compat'
-import { registerCustomPlugins } from '../build/markdown-plugins'
-import { finds } from '../src/data/finds'
-import { getFeedName, getLanguageTag, localeConfig, supportedLocales } from '../src/locales/config'
-import { getArticlePath } from '../src/logics/article-path'
-import { getFindPath } from '../src/logics/find-path'
-import { isPostIndexable } from '../src/logics/post-visibility'
-import { slugify } from './slugify'
+import { loadSite } from '../src/content-model/from-fs.ts'
+import { externalFindsLang, finds } from '../src/data/finds.ts'
+import {
+  getFeedName,
+  getLanguageTag,
+  localeConfig,
+  supportedLocales,
+} from '../src/locales/config.ts'
+import { resolveArticleAudio } from '../src/utils/article-audio.ts'
+import { getFindPath } from '../src/utils/find-path.ts'
+import {
+  createFeedRehypePlugins,
+  markdownProcessorOptions,
+  remarkPlugins,
+} from '../src/utils/markdown-pipeline.ts'
+import { siteOrigin } from '../src/utils/site.ts'
 
-const DOMAIN = 'https://teslak.me'
 const AUTHOR = {
   name: 'Teslak',
   email: 'hi@teslak.me',
-  link: DOMAIN,
+  link: siteOrigin,
 }
-const normalizedFrontmatterById = new Map<string, Record<string, any>>()
-const markdown = createMarkdownExit({
-  html: true,
-  breaks: true,
-  linkify: true,
+
+// Loaded once: the feed items and the components that list other articles
+// (`<ArticleLinks>`, `<TranslationStats>`) read the same records.
+const site = await loadSite()
+
+const markdown = await createMarkdownProcessor({
+  ...markdownProcessorOptions,
+  remarkPlugins: [...remarkPlugins],
+  rehypePlugins: createFeedRehypePlugins(() => site),
 })
 
-useMarkdownItPlugin(markdown, anchor, {
-  slugify,
-})
-useMarkdownItPlugin(markdown, LinkAttributes, {
-  matcher: (link: string) => /^https?:\/\//.test(link),
-  attrs: {
-    target: '_blank',
-    rel: 'noopener',
-  },
-})
-useMarkdownItPlugin(markdown, GitHubAlerts)
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => {
+    switch (c) {
+      case '&':
+        return '&amp;'
+      case '<':
+        return '&lt;'
+      case '>':
+        return '&gt;'
+      case '"':
+        return '&quot;'
+      case "'":
+        return '&#39;'
+      default:
+        return c
+    }
+  })
+}
 
-registerCustomPlugins(markdown, normalizedFrontmatterById)
-
-const vueComponentBlockRE = /<([A-Z][\w.-]*)(?:\s[^>]*)?>[\s\S]*?<\/\1>/g
-const vueComponentSelfClosingRE = /<[A-Z][\w.-]*(?:\s[^>]*)?\/?>/g
-const vueDirectiveAttributeRE = /\s(?:[:@]|v-)[^\s=>]+(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?/g
-const glossaryTermBlockRE = /<GlossaryTerm(?:\s[^>]*)?>([\s\S]*?)<\/GlossaryTerm>/g
+// ---------------------------------------------------------------------------
+// Feed HTML normalization
+// ---------------------------------------------------------------------------
 
 function normalizeFeedUrl(value: unknown) {
-  if (typeof value !== 'string' || !value.trim())
-    return undefined
-
-  return value.startsWith('/') ? DOMAIN + value : value
+  if (typeof value !== 'string' || !value.trim()) return undefined
+  return value.startsWith('/') ? siteOrigin + value : value
 }
 
 function normalizeFeedHtml(html: string) {
-  return stripVueOnlyHtml(html)
-    .replace(/\b(src|href|poster)=(["'])\/(?!\/)/g, `$1=$2${DOMAIN}/`)
+  return html
+    .replace(/\b(src|href|poster)=(["'])\/(?!\/)/g, `$1=$2${siteOrigin}/`)
     .replace(/\bsrcset=(["'])(.*?)\1/g, (_match, quote: string, srcset: string) => {
       const normalized = srcset
         .split(',')
         .map((candidate) => {
           const trimmed = candidate.trim()
-          if (!trimmed.startsWith('/'))
-            return trimmed
-          return `${DOMAIN}${trimmed}`
+          if (!trimmed.startsWith('/')) return trimmed
+          return `${siteOrigin}${trimmed}`
         })
         .join(', ')
       return `srcset=${quote}${normalized}${quote}`
     })
 }
 
-function stripVueOnlyHtml(html: string) {
-  let current = html.replace(glossaryTermBlockRE, '$1')
-  let previous = ''
-
-  while (current !== previous) {
-    previous = current
-    current = current.replace(vueComponentBlockRE, '')
-  }
-
-  return current
-    .replace(vueComponentSelfClosingRE, '')
-    .replace(vueDirectiveAttributeRE, '')
-}
-
-function getFeedContent(content: string, locale: SupportedLocale, link: string, filePath: string) {
-  const feedMarkdown = content.replace(/^\s*\[\[toc\]\]\s*$/gim, '')
-  const html = normalizeFeedHtml(markdown.render(feedMarkdown, { id: filePath, path: filePath }))
-  const note = markdown.utils.escapeHtml(localeConfig[locale].feedReaderNote)
-  const href = markdown.utils.escapeHtml(link)
-
+async function getFeedContent(article: ContentRecord, locale: SupportedLocale, link: string) {
+  const rendered = await markdown.render(article.body, {
+    fileURL: pathToFileURL(resolve(article.file)),
+    frontmatter: article.data,
+  })
+  const html = normalizeFeedHtml(rendered.code)
+  const note = escapeHtml(localeConfig[locale].feedReaderNote)
+  const href = escapeHtml(link)
   return `${html.trim()}\n\n<p><a href="${href}">${note}</a></p>\n`
 }
 
-function normalizeFeedAudio(audio: unknown) {
-  if (!audio || typeof audio !== 'object' || Array.isArray(audio))
-    return undefined
+// ---------------------------------------------------------------------------
+// Attachments
+// ---------------------------------------------------------------------------
 
-  const value = audio as Record<string, unknown>
-  const url = value.url
-  if (typeof url !== 'string' || !url.trim())
-    return undefined
-
-  const normalizedUrl = normalizeFeedUrl(url)
-  if (!normalizedUrl)
-    return undefined
-
+/**
+ * Resolves `audio: true` (and the cached duration) with the same resolver the
+ * page uses (src/utils/article-audio.ts). The page reports problems, so the
+ * feed stays quiet about them.
+ */
+function normalizeFeedAudio(article: ContentRecord): Item['audio'] | undefined {
+  const audio = resolveArticleAudio(article.data.audio, article.locale, article.slug, () => {})
+  const url = normalizeFeedUrl(audio?.url)
+  if (!audio || !url) return undefined
   return {
-    ...value,
-    url: normalizedUrl,
-  }
-}
-
-function toFeedDate(value: unknown, filePath: string, field: string): Date {
-  const date = value instanceof Date
-    ? value
-    : new Date(value as string | number)
-
-  if (Number.isNaN(date.getTime()))
-    throw new TypeError(`[RSS] Invalid "${field}" date in ${filePath}: ${String(value)}`)
-
-  return date
-}
-
-function isFeedItem(item: Item | undefined): item is Item {
-  return Boolean(item)
-}
-
-function getArticleLang(frontmatter: Record<string, any>, locale: SupportedLocale) {
-  return typeof frontmatter.lang === 'string' && frontmatter.lang.trim()
-    ? frontmatter.lang.trim()
-    : locale
-}
-
-function getFeedCategories(tags: unknown) {
-  if (!Array.isArray(tags))
-    return undefined
-
-  const categories = tags
-    .filter((tag): tag is string => typeof tag === 'string')
-    .map(tag => tag.trim())
-    .filter(Boolean)
-    .map(name => ({ name }))
-
-  return categories.length ? categories : undefined
-}
-
-function getFeedImage(frontmatter: Record<string, any>) {
-  return normalizeFeedUrl(frontmatter.image)
-    || `${DOMAIN}/og.jpg`
-}
-
-function getFeedDescription(frontmatter: Record<string, any>) {
-  return typeof frontmatter.description === 'string' && frontmatter.description.trim()
-    ? frontmatter.description
-    : typeof frontmatter.excerpt === 'string' && frontmatter.excerpt.trim()
-      ? frontmatter.excerpt
-      : undefined
-}
-
-function getAudioAttachment(audio: Item['audio']) {
-  if (!audio)
-    return undefined
-
-  const value = typeof audio === 'string'
-    ? { url: audio }
-    : audio
-
-  const url = value.url
-  if (!url)
-    return undefined
-
-  const attachment: Record<string, unknown> = {
     url,
-    mime_type: value.type || getMimeType(url, 'audio'),
+    ...(audio.title ? { title: audio.title } : {}),
+    ...(audio.durationSeconds ? { duration: audio.durationSeconds } : {}),
   }
-
-  if (value.title)
-    attachment.title = value.title
-  if (value.length)
-    attachment.size_in_bytes = value.length
-  if (value.duration)
-    attachment.duration_in_seconds = value.duration
-
-  return attachment
 }
 
 function getMimeType(url: string, fallbackType: string) {
-  const ext = new URL(url).pathname.split('.').pop()?.toLowerCase()
+  const ext = url.split('.').pop()?.toLowerCase()
   const mimeTypes: Record<string, string> = {
     avif: 'image/avif',
     gif: 'image/gif',
@@ -209,34 +136,87 @@ function getMimeType(url: string, fallbackType: string) {
     wav: 'audio/wav',
     webp: 'image/webp',
   }
-
   return ext && mimeTypes[ext] ? mimeTypes[ext] : `${fallbackType}/${ext || 'octet-stream'}`
 }
 
-function withAtomLanguage(xml: string, locale: SupportedLocale) {
-  return xml.replace(
-    '<feed xmlns="http://www.w3.org/2005/Atom">',
-    `<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="${getLanguageTag(locale)}">`,
-  )
-}
-
-async function run() {
-  for (const locale of supportedLocales) {
-    await buildLocaleFeed(locale)
+/**
+ * `title`, `size_in_bytes` and `duration_in_seconds` when known. JSON Feed 1.1
+ * wants a number for the duration, so it is given in seconds, not as `m:ss`.
+ */
+function getAudioAttachment(audio: Item['audio']) {
+  if (!audio) return undefined
+  const value = typeof audio === 'string' ? { url: audio } : audio
+  if (!value.url) return undefined
+  return {
+    url: value.url,
+    mime_type: value.type || getMimeType(value.url, 'audio'),
+    ...(value.title ? { title: value.title } : {}),
+    ...(value.length ? { size_in_bytes: value.length } : {}),
+    ...(value.duration ? { duration_in_seconds: value.duration } : {}),
   }
 }
 
-async function buildLocaleFeed(locale: SupportedLocale) {
-  const files = await fg(`pages/${locale}/${fg.escapePath(contentSourceDirectory)}/*.md`)
+function getFeedCategories(tags: unknown) {
+  if (!Array.isArray(tags)) return undefined
+  const categories = tags
+    .filter((tag): tag is string => typeof tag === 'string')
+    .map((tag) => tag.trim().replace(/^#+/, ''))
+    .filter(Boolean)
+    .map((name) => ({ name }))
+  return categories.length ? categories : undefined
+}
 
+function toFeedDate(value: unknown, filePath: string, field: string): Date {
+  const date = value instanceof Date ? value : new Date(value as string | number)
+  if (Number.isNaN(date.getTime()))
+    throw new TypeError(`[RSS] Invalid "${field}" in ${filePath}: ${String(value)}`)
+  return date
+}
+
+/**
+ * A feed item and the language its title and text are written in, which for a
+ * find can differ from the feed's: finds are English in every locale's feed.
+ */
+interface FeedItem extends Item {
+  lang: SupportedLocale
+}
+
+/**
+ * The feed's language on `<feed>`, and on an `<entry>` whose text is in another
+ * one. `feed` writes entries in item order with a bare `<entry>` tag, and bodies
+ * are CDATA of escaped HTML, so the n-th tag is the n-th item; a count mismatch
+ * fails the build rather than label the wrong entry.
+ */
+function withAtomLanguage(xml: string, locale: SupportedLocale, items: readonly FeedItem[]) {
+  const parts = xml.split('<entry>')
+  if (parts.length !== items.length + 1)
+    throw new Error(`[RSS] ${parts.length - 1} Atom entries for ${items.length} items`)
+  const entries = parts
+    .slice(1)
+    .map((part, index) =>
+      items[index].lang === locale
+        ? `<entry>${part}`
+        : `<entry xml:lang="${getLanguageTag(items[index].lang)}">${part}`,
+    )
+  return [parts[0], ...entries]
+    .join('')
+    .replace(
+      '<feed xmlns="http://www.w3.org/2005/Atom">',
+      `<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="${getLanguageTag(locale)}">`,
+    )
+}
+
+// ---------------------------------------------------------------------------
+
+async function buildLocaleFeed(locale: SupportedLocale, articles: readonly ContentRecord[]) {
   const feedName = getFeedName(locale)
-  const feedUrl = `${DOMAIN}/${feedName}`
+  const feedUrl = `${siteOrigin}/${feedName}`
 
   const options: FeedOptions = {
     title: localeConfig[locale].feedTitle,
     description: localeConfig[locale].feedDescription,
-    id: `${DOMAIN}/${locale}/`,
-    link: `${DOMAIN}/${locale}/`,
+    id: `${siteOrigin}/${locale}/`,
+    link: `${siteOrigin}/${locale}/`,
     language: getLanguageTag(locale),
     copyright: 'CC BY-NC-SA 4.0 2026 © Teslak',
     feedLinks: {
@@ -246,176 +226,147 @@ async function buildLocaleFeed(locale: SupportedLocale) {
     },
   }
 
-  const posts: Item[] = (
-    await Promise.all(
-      files
-        .filter((i) => {
-          const filename = basename(i)
-          return filename !== 'index.md' && !filename.startsWith('[')
-        })
-        .map(async (i) => {
-          const raw = await fs.readFile(i, 'utf-8')
-          const { data, content } = matter(raw)
-          const frontmatter = normalizeFrontmatter(data, content, i)
-          normalizedFrontmatterById.set(resolve(i), frontmatter)
+  const posts: FeedItem[] = []
+  for (const article of articles) {
+    if (article.collection !== 'articles') continue
+    if (article.locale !== locale) continue
+    // Skip posts that should not be indexed or distributed.
+    if (!article.indexable) continue
+    if ((article.data.lang || locale) !== locale) continue
 
-          // Skip posts that should not be indexed or distributed.
-          if (!isPostIndexable(frontmatter))
-            return
+    const link = `${siteOrigin}${article.path}`
+    const publishedAt = toFeedDate(article.data.date, article.file, 'date')
+    const updatedAt = article.data.updated
+      ? toFeedDate(article.data.updated, article.file, 'updated')
+      : publishedAt
 
-          if (getArticleLang(frontmatter, locale) !== locale)
-            return
+    const item: FeedItem = {
+      lang: article.data.lang,
+      id: link,
+      title: article.data.title || article.slug,
+      description: article.data.description || article.excerpt || undefined,
+      category: getFeedCategories(article.tags),
+      // feed uses `date` as Atom <updated> / JSON Feed date_modified and
+      // `published` as Atom <published> / RSS <pubDate>.
+      date: updatedAt,
+      published: publishedAt,
+      content: await getFeedContent(article, locale, link),
+      author: [AUTHOR],
+      link,
+    }
 
-          const slug = basename(i, '.md')
-          const link = `${DOMAIN}${getArticlePath(locale, slug)}`
-          const html = getFeedContent(content, locale, link, i)
-          const image = getFeedImage(frontmatter)
-          const description = getFeedDescription(frontmatter)
-          const categories = getFeedCategories(frontmatter.tags)
+    item.image = normalizeFeedUrl(article.image) || `${siteOrigin}/og.jpg`
 
-          const publishedAt = toFeedDate(frontmatter.date, i, 'date')
-          const updatedAt = frontmatter.updated
-            ? toFeedDate(frontmatter.updated, i, 'updated')
-            : publishedAt
+    const audio = normalizeFeedAudio(article)
+    if (audio) item.audio = audio
 
-          const item = {
-            ...frontmatter,
-            id: link,
-            title: frontmatter.title || slug,
-            description,
-            category: categories,
-            // feed uses `date` as Atom `<updated>` / JSON Feed `date_modified`.
-            date: updatedAt,
-            // feed uses `published` as Atom `<published>` / JSON Feed
-            // `date_published`; it also keeps RSS `<pubDate>` on publication.
-            published: publishedAt,
-            content: html,
-            author: [AUTHOR],
-            link,
-          } as Item
-          if (image)
-            item.image = image
-          else
-            delete item.image
+    posts.push(item)
+  }
 
-          const audio = normalizeFeedAudio(frontmatter.audio)
-          if (audio)
-            item.audio = audio
-          else
-            delete item.audio
-
-          return item
-        }),
-    ))
-    .filter(isFeedItem)
-
-  const findItems = await getFindFeedItems(locale)
+  const findItems = getFindFeedItems(locale, articles)
   const items = [...posts, ...findItems]
   items.sort((a, b) => +new Date(b.date) - +new Date(a.date))
+  if (items.length) options.updated = items[0].date
 
-  if (items.length)
-    options.updated = items[0].date
-
-  await writeFeed(feedName, options, items, locale)
-
-  console.log(`[RSS] ${locale.toUpperCase()}: ${posts.length} posts + ${items.length - posts.length} finds → dist/${feedName}.xml`)
+  return { feedName, options, items, postCount: posts.length, findCount: findItems.length }
 }
 
-async function getFindFeedItems(locale: SupportedLocale): Promise<Item[]> {
+/**
+ * Finds in the feed: both the external links from
+ * `src/data/finds.ts` and the internal find pages. Neither carries the article
+ * body — an external find has none, and an internal one reads better on the
+ * site — so each gets a short description plus a link, and the `find` category
+ * lets a reader filter them out.
+ *
+ * Ids are namespaced `urn:teslak:find:<id>` and checked for collisions across
+ * both kinds, because a link and a page could be given the same slug.
+ */
+function getFindFeedItems(locale: SupportedLocale, articles: readonly ContentRecord[]): FeedItem[] {
   const ids = new Set<string>()
+  const items: FeedItem[] = []
 
-  const externalItems = finds
-    .filter(find => !!find.date)
-    .map((find) => {
-      if (ids.has(find.id))
-        throw new Error(`[RSS] Duplicate find id: ${find.id}`)
-      ids.add(find.id)
+  for (const find of finds) {
+    if (!find.date) continue
+    if (ids.has(find.id)) throw new Error(`[RSS] duplicate find id: ${find.id}`)
+    ids.add(find.id)
 
-      const date = toFeedDate(find.date, `find:${find.id}`, 'date')
-      const url = new URL(find.url)
-      if (!['http:', 'https:'].includes(url.protocol))
-        throw new Error(`[RSS] Unsupported find URL protocol for ${find.id}: ${url.protocol}`)
+    const url = new URL(find.url)
+    if (!['http:', 'https:'].includes(url.protocol))
+      throw new Error(`[RSS] unsupported find URL protocol for ${find.id}: ${url.protocol}`)
 
-      const href = markdown.utils.escapeHtml(url.href)
-      const domain = markdown.utils.escapeHtml(url.hostname.replace(/^www\./, ''))
-      const description = find.desc?.trim()
-      const content = [
-        description ? `<p>${markdown.utils.escapeHtml(description)}</p>` : '',
-        `<p><a href="${href}">${domain}</a></p>`,
-      ].filter(Boolean).join('\n')
+    const date = toFeedDate(find.date, `find:${find.id}`, 'date')
+    const domain = url.hostname.replace(/^www\./, '')
+    const description = find.desc?.trim()
 
-      return {
-        id: `urn:teslak:find:${find.id}`,
-        title: find.title,
-        description,
-        content,
-        date,
-        published: date,
-        author: [AUTHOR],
-        category: [{ name: 'find' }],
-        link: url.href,
-      } as Item
+    items.push({
+      lang: externalFindsLang,
+      id: `urn:teslak:find:${find.id}`,
+      title: find.title,
+      description,
+      content: [
+        description ? `<p>${escapeHtml(description)}</p>` : '',
+        `<p><a href="${escapeHtml(url.href)}">${escapeHtml(domain)}</a></p>`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      date,
+      published: date,
+      author: [AUTHOR],
+      category: [{ name: 'find' }],
+      link: url.href,
     })
+  }
 
-  const internalItems = (
-    await Promise.all((await getFindFiles()).map(async (filePath) => {
-      const slug = basename(filePath, '.md')
-      if (slug === 'index' || slug.startsWith('['))
-        return
+  for (const page of articles) {
+    if (page.collection !== 'finds') continue
+    // One entry per find, not one per locale alias: the text is the same file.
+    if (page.locale !== (page.data.lang || page.locale)) continue
+    if (!page.indexable) continue
+    if (ids.has(page.slug)) throw new Error(`[RSS] duplicate find id: ${page.slug}`)
+    ids.add(page.slug)
 
-      if (ids.has(slug))
-        throw new Error(`[RSS] Duplicate find id: ${slug}`)
-      ids.add(slug)
+    const link = `${siteOrigin}${getFindPath(locale, page.slug)}`
+    const published = toFeedDate(page.data.date, page.file, 'date')
+    const updated = page.data.updated
+      ? toFeedDate(page.data.updated, page.file, 'updated')
+      : published
+    const description = page.data.description || page.excerpt || undefined
 
-      const raw = await fs.readFile(filePath, 'utf-8')
-      const { data, content } = matter(raw)
-      const frontmatter = normalizeFrontmatter(data, content, filePath)
-      normalizedFrontmatterById.set(resolve(filePath), frontmatter)
-      if (!isPostIndexable(frontmatter))
-        return
+    items.push({
+      // The find's own language; the link still opens the reader's locale.
+      lang: page.data.lang,
+      id: `urn:teslak:find:${page.slug}`,
+      title: page.data.title || page.slug,
+      description,
+      content: [
+        description ? `<p>${escapeHtml(description)}</p>` : '',
+        `<p><a href="${escapeHtml(link)}">${escapeHtml(localeConfig[locale].feedReaderNote)}</a></p>`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      date: updated,
+      published,
+      author: [AUTHOR],
+      category: [{ name: 'find' }, { name: page.data.ai === true ? 'synthetic' : 'synthesis' }],
+      link,
+    })
+  }
 
-      const path = getFindPath(locale, slug)
-      const link = `${DOMAIN}${path}`
-      const description = getFeedDescription(frontmatter)
-      const date = toFeedDate(frontmatter.date, filePath, 'date')
-      const updated = frontmatter.updated
-        ? toFeedDate(frontmatter.updated, filePath, 'updated')
-        : date
-      const href = markdown.utils.escapeHtml(link)
-      const contentHtml = [
-        description ? `<p>${markdown.utils.escapeHtml(description)}</p>` : '',
-        `<p><a href="${href}">${markdown.utils.escapeHtml(localeConfig[locale].feedReaderNote)}</a></p>`,
-      ].filter(Boolean).join('\n')
-
-      return {
-        id: `urn:teslak:find:${slug}`,
-        title: frontmatter.title || slug,
-        description,
-        content: contentHtml,
-        date: updated,
-        published: date,
-        author: [AUTHOR],
-        category: [
-          { name: 'find' },
-          ...(frontmatter.ai === true ? [{ name: 'synthetic' }] : [{ name: 'synthesis' }]),
-        ],
-        link,
-      } as Item
-    }))
-  ).filter(isFeedItem)
-
-  return [...externalItems, ...internalItems]
+  return items
 }
 
 function toJsonFeedAuthor(author = AUTHOR) {
-  return {
-    name: author.name,
-    url: author.link,
-  }
+  return { name: author.name, url: author.link }
 }
 
-function toJsonFeed(feed: Feed, options: FeedOptions, items: Item[], locale: SupportedLocale) {
-  const jsonFeed = JSON.parse(feed.json1()) as Record<string, any>
+/** The JSON Feed fields this script sets; the rest of `feed.json1()` passes through. */
+interface JsonFeed {
+  [field: string]: unknown
+  items?: Record<string, unknown>[]
+}
+
+function toJsonFeed(feed: Feed, options: FeedOptions, items: FeedItem[], locale: SupportedLocale) {
+  const jsonFeed = JSON.parse(feed.json1()) as JsonFeed
   const author = toJsonFeedAuthor()
 
   jsonFeed.version = 'https://jsonfeed.org/version/1.1'
@@ -425,17 +376,17 @@ function toJsonFeed(feed: Feed, options: FeedOptions, items: Item[], locale: Sup
   // Keep the deprecated JSON Feed 1.0 field for older readers.
   jsonFeed.author = author
 
-  jsonFeed.items = (jsonFeed.items || []).map((jsonItem: Record<string, any>, index: number) => {
+  jsonFeed.items = (jsonFeed.items ?? []).map((jsonItem, index) => {
     const item = items[index]
     const attachment = getAudioAttachment(item.audio)
     const tags = item.category
-      ?.map(category => category.name)
+      ?.map((category) => category.name)
       .filter((name): name is string => !!name)
 
     return {
       ...jsonItem,
       id: item.id || item.link,
-      language: getLanguageTag(locale),
+      language: getLanguageTag(item.lang),
       authors: [author],
       ...(tags?.length ? { tags } : {}),
       ...(attachment ? { attachments: [attachment] } : {}),
@@ -445,19 +396,47 @@ function toJsonFeed(feed: Feed, options: FeedOptions, items: Item[], locale: Sup
   return JSON.stringify(jsonFeed, null, 4)
 }
 
-async function writeFeed(name: string, options: FeedOptions, items: Item[], locale: SupportedLocale) {
+async function writeFeed(
+  name: string,
+  options: FeedOptions,
+  items: FeedItem[],
+  locale: SupportedLocale,
+) {
   options.author = AUTHOR
-  options.image = 'https://teslak.me/avatar.avif'
-  options.favicon = 'https://teslak.me/logo.png'
+  options.image = `${siteOrigin}/avatar.avif`
+  options.favicon = `${siteOrigin}/logo.png`
 
   const feed = new Feed(options)
+  items.forEach((item) => feed.addItem(item))
 
-  items.forEach(item => feed.addItem(item))
-
-  await fs.ensureDir(dirname(`./dist/${name}`))
-  await fs.writeFile(`./dist/${name}.xml`, feed.rss2(), 'utf-8')
-  await fs.writeFile(`./dist/${name}.atom`, withAtomLanguage(feed.atom1(), locale), 'utf-8')
-  await fs.writeFile(`./dist/${name}.json`, toJsonFeed(feed, options, items, locale), 'utf-8')
+  await mkdir(dirname(`./dist/${name}`), { recursive: true })
+  await writeFile(`./dist/${name}.xml`, feed.rss2(), 'utf-8')
+  await writeFile(`./dist/${name}.atom`, withAtomLanguage(feed.atom1(), locale, items), 'utf-8')
+  await writeFile(`./dist/${name}.json`, toJsonFeed(feed, options, items, locale), 'utf-8')
 }
 
-run()
+async function run() {
+  const articles = site.records
+  if (articles.length === 0) {
+    console.error(
+      '[RSS] No articles found — refusing to write empty feeds. Is src/content/articles populated?',
+    )
+    process.exit(1)
+  }
+
+  for (const locale of supportedLocales) {
+    const { feedName, options, items, postCount, findCount } = await buildLocaleFeed(
+      locale,
+      articles,
+    )
+    await writeFeed(feedName, options, items, locale)
+    console.log(
+      `[RSS] ${locale.toUpperCase()}: ${postCount} posts + ${findCount} finds → dist/${feedName}.xml`,
+    )
+  }
+}
+
+run().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

@@ -1,0 +1,319 @@
+---
+/**
+ * The article page body: everything `/{locale}/{slug}` and
+ * `/{locale}/finds/{slug}` render once their route has decided *which* entry
+ * to show. The routes keep `getStaticPaths()` (routing and the cross-locale
+ * fallback aliases are their concern) and hand the chosen entry here instead of
+ * rendering it inline.
+ */
+import type { ContentEntry } from '~/content-model/from-astro'
+import type { ContentRoute } from '~/content-model/site'
+import type { TocHeading } from '~/utils/compound'
+import type { PageMeta } from '~/utils/page-meta'
+import { render } from 'astro:content'
+import ArticleActions from '~/components/ArticleActions.astro'
+import ArticleAudio from '~/components/ArticleAudio.astro'
+import ArticlePart from '~/components/ArticlePart.astro'
+import BackToAll from '~/components/BackToAll.astro'
+import CompoundScript from '~/components/CompoundScript.astro'
+import DisplayDate from '~/components/DisplayDate.astro'
+import HeadingCopyToast from '~/components/HeadingCopyToast.astro'
+import MobileActionBar from '~/components/MobileActionBar.astro'
+import MobileTocSheet from '~/components/MobileTocSheet.astro'
+import PartFallbackNav from '~/components/PartFallbackNav.astro'
+import PostHeader from '~/components/PostHeader.astro'
+import PostNavigation from '~/components/PostNavigation.astro'
+import RecentBadge from '~/components/RecentBadge.astro'
+import ScrollProgressToc from '~/components/ScrollProgressToc.astro'
+import { getContent } from '~/content-model/from-astro'
+import { contentPath } from '~/content-model/paths'
+import Default from '~/layouts/Default.astro'
+import { resolveArticleAudio } from '~/utils/article-audio'
+import { compoundToc, partsPath } from '~/utils/compound'
+import { formatReadingDuration, getLanguageTag, makeT } from '~/utils/i18n'
+import { isClipPost, isDraftPost, isHiddenPost } from '~/utils/post-visibility'
+import '~/styles/content.ts'
+
+interface Props {
+  /**
+   * The entry to render. The route resolves it; this file only renders it,
+   * and reads the frontmatter from it (a test fixture may alter it).
+   */
+  entry: ContentEntry
+  /**
+   * The page being emitted (`site.routes()`): the locale served, which is not
+   * the record's on a fallback alias, the translation shown, and the
+   * canonical and indexing decisions the head must follow.
+   */
+  route: ContentRoute
+}
+
+const { entry, route } = Astro.props
+const { locale, slug, record: post, isFallback, fallbackSourceLocale } = route
+// Finds live at `/{locale}/finds/{slug}`, go back to the finds index rather
+// than to blog or notes, and are outside the reading sequence, so they get no
+// previous/next links.
+const isFind = post.collection === 'finds'
+const entryId = entry.id
+
+const { site, entryFor } = await getContent()
+// A part of a compound article, or its opening: the page serves its own text and
+// compound.ts joins the rest, so the contents and the footer are the whole's.
+const compound = isFind ? undefined : site.compoundFor(slug, locale)
+const whole = compound?.hub ?? post
+const { Content, headings } = await render(entry)
+const tocHeadings: TocHeading[] = compound
+  ? await compoundToc(compound, slug, async (record) => (await render(entryFor(record))).headings)
+  : headings.filter((heading) => heading.depth === 2 || heading.depth === 3)
+const fm = entry.data
+const hasToc = !!fm.title && tocHeadings.length > 1
+const t = makeT(locale)
+
+// --- Audio: shared with the feeds (src/utils/article-audio.ts) ---
+const audio = resolveArticleAudio(fm.audio, post.locale, post.slug, (message) =>
+  console.warn(`[frontmatter] ${entryId}: ${message}`),
+)
+
+const articleUpdatedAt = (
+  fm.updated ? new Date(fm.updated) : fm.date ? new Date(fm.date) : undefined
+)?.toISOString()
+const articleTitle = fm.display ?? fm.title
+const wholeTitle = compound ? whole.title : articleTitle
+const wholeDuration = formatReadingDuration(
+  compound
+    ? [whole, ...compound.parts].reduce((sum, part) => sum + (part.duration ?? 0), 0)
+    : post.duration,
+  locale,
+)
+const postType = whole.data.type.split('+').includes('note') ? 'note' : 'blog'
+
+// Finds are not part of the reading sequence, so the sibling list they would
+// be navigated through is never built for them.
+const sameLocaleSameType = isFind ? [] : site.listFor(locale, postType)
+const currentPath = contentPath(post.collection, locale, whole.slug)
+// Frontmatter wins; otherwise every article that links here. Finds have no
+// graph.
+const backlinks = site.backlinksFor(post, locale)
+const referencedBy = isFind ? [] : site.referencedBy(whole.slug, locale)
+const backToAllPath = isFind
+  ? `/${locale}/finds`
+  : `/${locale}/${postType === 'note' ? 'notes' : 'articles'}`
+
+const meta: PageMeta = {
+  lang: fm.lang,
+  title: fm.title,
+  type: fm.type,
+  description: fm.description,
+  excerpt: post.excerpt,
+  date: fm.date,
+  updated: fm.updated,
+  tags: post.tags,
+  robots: fm.robots,
+  draft: !!fm.draft || isDraftPost(fm.type),
+  canonicalPath: route.canonicalPath,
+  isFallback,
+  indexable: route.indexable,
+  eligible: post.eligible,
+  profile: fm.profile === true,
+}
+const discussions = [
+  { href: whole.data.telegram, name: 'Telegram', icon: 'i-mingcute-telegram-fill' },
+  { href: whole.data.twitter, name: 'X', icon: 'i-simple-icons-x' },
+  { href: whole.data.mastodon, name: 'Mastodon', icon: 'i-ph-mastodon-logo-fill' },
+].flatMap(({ href, ...place }) => (href ? [{ href, ...place }] : []))
+---
+
+<Default
+  locale={locale}
+  title={fm.title}
+  description={fm.description}
+  image={post.image}
+  art={fm.art}
+  isArticle={true}
+  noFooter={true}
+  isFind={isFind}
+  originalLocale={post.locale}
+  availableLocales={post.availableLocales}
+  pageLocales={post.pageLocales}
+  meta={meta}
+>
+  <div
+    class={fm.date ? 'h-entry' : undefined}
+    data-heading-copy
+    data-label-copy-link={t('action-copy-link')}
+    data-label-copy-hint={t('a11y-heading-copy-hint')}
+    data-label-copied={t('state-link-copied')}
+    data-label-copy-failed={t('state-link-copy-failed')}
+    data-glossary-close-label={t('nav-close')}
+  >
+    {!compound && (
+      <PostHeader
+        data={fm}
+        duration={post.duration}
+        locale={locale}
+        isFallback={isFallback}
+        fallbackSourceLocale={fallbackSourceLocale}
+        postType={postType}
+        backlinks={backlinks}
+        audio={audio}
+      />
+    )}
+
+    {audio && !compound && (
+      <div class="prose m-auto">
+        <ArticleAudio
+          audio={audio}
+          articleTitle={articleTitle}
+          articleUpdatedAt={articleUpdatedAt || ''}
+          articleImage={post.image}
+          articleSlug={slug}
+          collapsed={!!fm.date}
+          labels={{
+            label: t('audio-label'),
+            play: t('audio-play'),
+            pause: t('audio-pause'),
+            rewind: t('audio-rewind'),
+            forward: t('audio-forward'),
+            speed: t('audio-speed'),
+            download: t('audio-download'),
+            close: t('audio-close'),
+            progress: t('audio-progress'),
+            error: t('audio-error'),
+            outdated: t('audio-outdated'),
+          }}
+        />
+      </div>
+    )}
+
+    {hasToc && (
+      <ScrollProgressToc
+        headings={tocHeadings}
+        title={wholeTitle}
+        duration={wholeDuration}
+        openGroup={compound && slug}
+      />
+    )}
+
+    {fm.title && (
+      <MobileActionBar
+        hasToc={hasToc}
+        labels={{
+          toc: t('a11y-table-of-contents'),
+          toTop: t('action-to-top'),
+          link: t('action-copy-link'),
+          copied: t('state-link-copied'),
+        }}
+      />
+    )}
+
+    {compound ? (
+      <div data-compound={partsPath(locale, whole.slug)}>
+        <ArticlePart
+          compound={compound}
+          record={[whole, ...compound.parts].find((record) => record.slug === slug)!}
+          locale={locale}
+        />
+        <PartFallbackNav compound={compound} slug={slug} locale={locale} />
+        <CompoundScript />
+      </div>
+    ) : (
+      <article
+        class:list={[
+          'prose m-auto',
+          fm.tocAlwaysOn && 'toc-always-on',
+          fm.class,
+          fm.date && 'e-content',
+        ]}
+        lang={getLanguageTag(fm.lang)}
+        data-hash-links
+      >
+        <Content />
+      </article>
+    )}
+
+    {/* Every article and find gets this footer, dated or not. */}
+    <div class="prose m-auto mt-8 mb-8 print:hidden">
+      <ArticleActions locale={locale} title={wholeTitle} discussions={discussions} />
+
+      {referencedBy.length > 0 && (
+        <div class="referenced-by mt-9">
+          <div class="referenced-by-label">
+            <div class="i-ri-links-line referenced-by-label-icon" aria-hidden="true"></div>
+            <span>{t('post-referenced-by')}</span>
+          </div>
+          {referencedBy.map((ref) => (
+            <div class="referenced-by-item">
+              <a href={ref.path} class="referenced-by-link">
+                <div class="i-ri-corner-left-up-line backlink-icon" aria-hidden="true"></div>
+                <span>{ref.title}</span>
+              </a>
+              {ref.data.lang !== locale && (
+                <span class="text-xs bg-zinc:15 text-[#91919b] rounded px-1 py-0.5 my-auto flex-none">
+                  {ref.data.lang.toUpperCase()}
+                </span>
+              )}
+              {ref.data.date && (
+                <span class="referenced-by-date">
+                  {isDraftPost(ref.data.type) && (
+                    <span role="img" aria-label={t('a11y-draft')}>
+                      🚧{' '}
+                    </span>
+                  )}
+                  {!isDraftPost(ref.data.type) && (
+                    <RecentBadge date={ref.data.date} updated={ref.data.updated} locale={locale} />
+                  )}
+                  <DisplayDate date={ref.data.date} locale={locale} />
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Dateless pages, finds, clips and hidden posts are not part of the
+          reading sequence, so they get no previous/next links. */}
+      {whole.data.date &&
+        !isClipPost(whole.data.type) &&
+        !isHiddenPost(whole.data.type) &&
+        !isFind && (
+          <PostNavigation locale={locale} currentPath={currentPath} posts={sameLocaleSameType} />
+        )}
+    </div>
+  </div>
+
+  <BackToAll href={backToAllPath} label={t('action-back-to-all')} />
+
+  <HeadingCopyToast slot="overlays" />
+  {hasToc && (
+    <MobileTocSheet
+      slot="overlays"
+      headings={tocHeadings}
+      title={wholeTitle}
+      duration={wholeDuration}
+      closeLabel={t('nav-close')}
+    />
+  )}
+</Default>
+
+<script>
+  import '~/scripts/markdown-interactions.ts'
+  import '~/scripts/heading-copy.ts'
+  import '~/scripts/hash-links.ts'
+</script>
+
+<style is:global>
+  /* The flash on the target of a sources back-reference. */
+  .source-highlight {
+    background: rgba(50, 130, 255, 0.35) !important;
+    border-radius: 0.25em;
+    box-shadow: 0 0 0 3px rgba(50, 130, 255, 0.35) !important;
+  }
+
+  .source-highlight-fade {
+    background: transparent !important;
+    box-shadow: 0 0 0 3px transparent !important;
+    transition:
+      background 3s ease-out,
+      box-shadow 3s ease-out !important;
+  }
+</style>

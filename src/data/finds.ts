@@ -1,3 +1,13 @@
+// The external links on /finds and in the finds feed; internal find pages are the `finds`
+// content collection.
+import type { SupportedLocale } from '../locales/config.ts'
+
+/**
+ * The language every title and description below is written in. Pages and
+ * feeds in other locales mark them with it rather than with the reader's.
+ */
+export const externalFindsLang: SupportedLocale = 'en'
+
 export interface FindItem {
   id: string
   url: string

@@ -1,24 +1,19 @@
 {
+  "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
-    "target": "ESNext",
-    "jsx": "preserve",
-    "lib": ["DOM", "ESNext"],
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
     "paths": {
       "~/*": ["./src/*"]
-    },
-    "resolveJsonModule": true,
-    "types": [
-      "node",
-      "vite/client",
-      "vue-router/auto"
-    ],
-    "allowImportingTsExtensions": true,
-    "strict": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true
+    }
   },
+  "include": [
+    ".astro/types.d.ts",
+    "src/**/*",
+    "astro.config.ts",
+    "playwright.config.ts",
+    "uno.config.ts",
+    "scripts/**/*",
+    "worker/**/*",
+    "tests/**/*"
+  ],
   "exclude": ["dist", "node_modules"]
 }

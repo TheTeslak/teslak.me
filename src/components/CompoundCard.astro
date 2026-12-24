@@ -1,0 +1,203 @@
+---
+/**
+ * A compound article in a list: the title row every entry has (the slot), what
+ * it is about and its parts on a line of dots, as in the article's table of
+ * contents, beside a square picture. Only the whole has a date; a part gets the
+ * 🌱 while it is new or freshly updated.
+ */
+import type { ContentRecord } from '~/content-model/record'
+import type { SupportedLocale } from '~/utils/i18n'
+import { makeT } from '~/utils/i18n'
+import RecentBadge from './RecentBadge.astro'
+
+interface Props {
+  hub: ContentRecord
+  parts: ContentRecord[]
+  locale: SupportedLocale
+}
+const { hub, parts, locale } = Astro.props
+const t = makeT(locale)
+const cover = hub.data.cover ?? hub.image
+---
+
+<div class:list={['compound', cover && 'has-cover']}>
+  <div class="compound-head">
+    <slot />
+  </div>
+  {cover && (
+    // The title is the same link; one stop for the keyboard is enough.
+    <a class="compound-cover" href={hub.path} tabindex="-1" aria-hidden="true">
+      <img src={cover} alt="" width="240" height="240" loading="lazy" decoding="async" />
+    </a>
+  )}
+  {hub.data.description && <p class="compound-about">{hub.data.description}</p>}
+  <ol class="compound-parts" role="list" aria-label={t('post-parts-contents')}>
+    {parts.map((part) => (
+      <li>
+        <a href={part.path}>
+          {/* The no-break space keeps the badge on the line of the last word. */}
+          {`${part.title}\u00A0`}
+          <span class="compound-fresh">
+            <RecentBadge date={part.data.date} updated={part.data.updated} locale={locale} />
+          </span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<style>
+  .compound {
+    /* A third of the text column (58ch, about 732px): the title and its date
+       still fit on one line beside it. */
+    --cover: 15rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 3rem;
+  }
+  .compound.has-cover {
+    grid-template:
+      'head cover' auto
+      'about cover' auto
+      'parts cover' 1fr / minmax(0, 1fr) var(--cover);
+    column-gap: 2rem;
+  }
+  .has-cover > .compound-head {
+    grid-area: head;
+  }
+  .has-cover > .compound-about {
+    grid-area: about;
+  }
+  .has-cover > .compound-parts {
+    grid-area: parts;
+  }
+  .compound-about,
+  .compound-parts,
+  .compound-parts li {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .compound-parts li::before {
+    content: none;
+  }
+  .compound-cover,
+  .compound-parts a {
+    border: 0;
+    color: inherit;
+    font-weight: 400;
+    text-decoration: none;
+  }
+
+  .compound-cover {
+    grid-area: cover;
+    align-self: start;
+    display: block;
+    /* Level with the capitals of the title, not with its line box. */
+    margin-top: 0.8rem;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border-radius: var(--radius-block);
+  }
+  .compound-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    object-fit: cover;
+    transition: transform var(--hover-out) var(--ease-out);
+  }
+
+  .compound-about {
+    margin-top: -0.75rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    opacity: 0.6;
+    text-wrap: pretty;
+  }
+
+  .compound-parts {
+    margin-top: 1.1rem;
+  }
+  .compound-parts li {
+    position: relative;
+    padding: 0 0 0.6rem 1.4rem;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+  .compound-parts li:last-child {
+    padding-bottom: 0;
+  }
+  /* The dot and the line of the contents rail (ScrollProgressToc.astro). */
+  .compound-parts a::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55rem;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.4;
+    transition: opacity var(--hover-out) ease;
+  }
+  .compound-parts li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: calc(0.2rem - 0.75px);
+    top: 1.2rem;
+    bottom: -0.3rem;
+    width: 1.5px;
+    background: currentColor;
+    opacity: 0.15;
+  }
+  /* As strong as the badge beside a date. */
+  .compound-fresh {
+    opacity: 0.6;
+  }
+  .compound-parts a {
+    transition: opacity var(--hover-out) ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .compound-cover:hover > img {
+      transform: scale(1.027);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .compound-parts:has(a:hover) a:not(:hover) {
+      transition-duration: var(--hover-in);
+      opacity: 0.5;
+    }
+    .compound-parts a:hover::before {
+      transition-duration: var(--hover-in);
+      opacity: 1;
+    }
+  }
+  /* The square keeps to the title; the rest needs the whole width. */
+  @media (max-width: 767px) {
+    .compound.has-cover {
+      --cover: 6rem;
+      grid-template:
+        'head cover' auto
+        'about about' auto
+        'parts parts' auto / minmax(0, 1fr) var(--cover);
+      column-gap: 1.25rem;
+    }
+    .compound-cover {
+      margin-bottom: 1rem;
+      border-radius: var(--radius-item);
+    }
+    .has-cover > .compound-about {
+      margin-top: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .compound-cover img,
+    .compound-parts a,
+    .compound-parts a::before {
+      transition: none;
+    }
+  }
+</style>

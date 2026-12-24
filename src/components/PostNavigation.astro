@@ -1,0 +1,116 @@
+---
+/** The neighbours in the reading sequence: newer on the left, older on the right. */
+import type { ContentRecord } from '~/content-model/record'
+import type { SupportedLocale } from '~/utils/i18n'
+import { makeT } from '~/utils/i18n'
+import { isDraftPost } from '~/utils/post-visibility'
+
+interface Props {
+  locale: SupportedLocale
+  currentPath: string
+  /** Newest first, as `site.listFor()` returns them. */
+  posts: ContentRecord[]
+}
+const { locale, currentPath, posts } = Astro.props
+const t = makeT(locale)
+
+const idx = posts.findIndex((p) => p.path === currentPath)
+const newerPost = idx > 0 ? posts[idx - 1] : undefined
+const olderPost = idx !== -1 ? posts[idx + 1] : undefined
+---
+
+{(newerPost || olderPost) && (
+  <nav class="post-nav">
+    {newerPost && (
+      <a href={newerPost.path} class="post-nav-link">
+        <span class="post-nav-label">
+          <span class="i-ri-arrow-left-line" aria-hidden="true"></span>
+          {t('post-newer')}
+        </span>
+        <span class="post-nav-title">
+          {isDraftPost(newerPost.data.type) && '🚧 '}
+          {newerPost.title}
+        </span>
+      </a>
+    )}
+    {olderPost && (
+      <a href={olderPost.path} class="post-nav-link post-nav-older">
+        <span class="post-nav-label">
+          {t('post-older')}
+          <span class="i-ri-arrow-right-line" aria-hidden="true"></span>
+        </span>
+        <span class="post-nav-title">
+          {isDraftPost(olderPost.data.type) && '🚧 '}
+          {olderPost.title}
+        </span>
+      </a>
+    )}
+  </nav>
+)}
+
+<style>
+  .post-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 2rem;
+    margin: 2.25rem 0 1.5rem;
+    border-top: 1px solid rgba(125, 125, 125, 0.15);
+    padding-top: 1rem;
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .post-nav-link {
+    /* A grid item is as wide as its longest word line unless told otherwise. */
+    min-width: 0;
+    border: 0 !important;
+    color: inherit;
+    text-decoration: none;
+  }
+  /* On its own side even without a newer neighbour. */
+  .post-nav-older {
+    grid-column: 2;
+    text-align: end;
+  }
+  .post-nav-label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    opacity: 0.5;
+  }
+  .post-nav-older .post-nav-label {
+    justify-content: flex-end;
+  }
+  .post-nav-title {
+    display: block;
+    margin-top: 0.2rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.85;
+  }
+  /* Leaving is slower than entering, as on `.pill-button`. */
+  .post-nav-label,
+  .post-nav-title {
+    transition: opacity var(--hover-out) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .post-nav-link:hover > * {
+      opacity: 1;
+      transition-duration: var(--hover-in);
+    }
+  }
+  @media (max-width: 640px) {
+    .post-nav {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .post-nav-older {
+      grid-column: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .post-nav-label,
+    .post-nav-title {
+      transition: none;
+    }
+  }
+</style>

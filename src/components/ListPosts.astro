@@ -1,0 +1,264 @@
+---
+// The dated list of /articles and /notes, grouped by year: the year stands
+// in the left margin and follows the scroll, or above its posts without a margin.
+import type { ContentRecord } from '~/content-model/record'
+import type { ListedRecord } from '~/content-model/site'
+import type { SupportedLocale } from '~/utils/i18n'
+import { formatDate, formatReadingDuration, makeT } from '~/utils/i18n'
+import { isDraftPost } from '~/utils/post-visibility'
+import CompoundCard from './CompoundCard.astro'
+import RecentBadge from './RecentBadge.astro'
+
+interface Props {
+  /** Newest first, as `site.listFor()` returns them: the year groups follow this order. */
+  posts: ListedRecord[]
+  locale: SupportedLocale
+}
+const { posts, locale } = Astro.props
+const t = makeT(locale)
+
+function postLangTag(post: ContentRecord): string | null {
+  if (post.data.lang !== locale) return post.data.lang.toUpperCase()
+  return null
+}
+
+interface YearGroup {
+  year: number | null
+  startIndex: number
+  posts: ListedRecord[]
+}
+
+// One group per calendar year, in list order; `startIndex` is the global
+// position of the group's first post, so `--enter-stage` keeps counting across
+// groups.
+const groups: YearGroup[] = []
+posts.forEach((post, index) => {
+  const year = post.calendarDate ? post.calendarDate.getFullYear() : null
+  const last = groups[groups.length - 1]
+  if (last && last.year === year) last.posts.push(post)
+  else groups.push({ year, startIndex: index, posts: [post] })
+})
+---
+
+<div class="post-groups" style="contain: layout;" data-post-list data-locale={locale}>
+  <div class="py-2 op50" data-post-empty hidden={posts.length > 0}>
+    {t('state-empty')}
+  </div>
+  {groups.map((group) => (
+    <section
+      class="post-group"
+      aria-label={group.year === null ? undefined : String(group.year)}
+      data-post-group
+    >
+      {group.year !== null && (
+        <div
+          aria-hidden="true"
+          class="year slide-enter text-lg md:text-xl"
+          style={`--enter-stage: ${Math.min(group.startIndex, 10)}; --enter-step: 60ms;`}
+        >
+          <span>{group.year}</span>
+        </div>
+      )}
+      <ul class="post-list" role="list">
+        {group.posts.map((post, index) => {
+          const isExternal = !!post.data.redirect
+          const href = post.data.redirect || post.path
+          // Only an absolute URL opens a new tab; a site-relative redirect
+          // stays in this one (the arrow still shows).
+          const opensNewTab = href.includes('://')
+          const langTag = postLangTag(post)
+          const duration = formatReadingDuration(
+            [post, ...(post.parts ?? [])].reduce((sum, part) => sum + (part.duration ?? 0), 0) ||
+              undefined,
+            locale,
+          )
+          const row = (
+            <a
+              href={href}
+              class="item post-link block font-normal no-underline"
+              target={opensNewTab ? '_blank' : undefined}
+              rel={opensNewTab ? 'noopener noreferrer' : undefined}
+            >
+              <div class="no-underline flex flex-col md:flex-row gap-2 md:items-center">
+                <div class="title text-lg md:text-xl leading-1.3em flex gap-2 flex-wrap">
+                  {langTag && (
+                    <span class="align-middle flex-none text-xs bg-zinc:15 text-[#91919b] rounded px-1 py-0.5 ml--10 mr-2 my-auto hidden md:block">
+                      {langTag}
+                    </span>
+                  )}
+                  <span class="align-middle">{post.title}</span>
+                  {isExternal && (
+                    <span
+                      class="align-middle op50 flex-none text-xs ml--1.5 i-carbon-arrow-up-right"
+                      title={t('tooltip-external-link')}
+                      aria-hidden="true"
+                    ></span>
+                  )}
+                </div>
+
+                <div class="flex gap-2 items-center text-[0.9375rem] md:text-base">
+                  <span class="op60 ws-nowrap">
+                    {isDraftPost(post.data.type) && (
+                      <span role="img" aria-label={t('a11y-draft')}>
+                        🚧{' '}
+                      </span>
+                    )}
+                    {!isDraftPost(post.data.type) && (
+                      <RecentBadge
+                        date={post.listedAt ?? post.data.date}
+                        updated={post.data.updated}
+                        locale={locale}
+                      />
+                    )}
+                    {formatDate(post.listedAt ?? post.data.date, true, locale)}
+                  </span>
+                  {duration && <span class="op60 ws-nowrap">· {duration}</span>}
+                  {post.data.place && (
+                    <span class="op60 ws-nowrap md:hidden">· {post.data.place}</span>
+                  )}
+                  {langTag && (
+                    <span class="align-middle flex-none text-xs bg-zinc:15 text-[#91919b] rounded px-1 py-0.5 my-auto md:hidden">
+                      {langTag}
+                    </span>
+                  )}
+                </div>
+              </div>
+              {post.data.place && (
+                <div class="text-[0.9375rem] md:text-base opacity-45 hidden mt--1 md:block">
+                  {post.data.place}
+                </div>
+              )}
+            </a>
+          )
+          return (
+            <li
+              class="slide-enter"
+              style={`--enter-stage: ${Math.min(group.startIndex + index, 10)}; --enter-step: 60ms;`}
+              data-post-lang={post.data.lang}
+            >
+              {post.parts ? (
+                <CompoundCard hub={post} parts={post.parts} locale={locale}>
+                  {row}
+                </CompoundCard>
+              ) : (
+                row
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  ))}
+</div>
+
+<style>
+  .post-groups {
+    margin-block: var(--list-my, 1.25em);
+  }
+
+  /* `flow-root` keeps the first row's margin inside, whatever kind of row it is:
+     the year is placed from the top of the group. A hidden group must stay
+     hidden, which a plain `display` would undo. */
+  .post-group:not([hidden]) {
+    display: flow-root;
+    position: relative;
+  }
+
+  /* Not `+`: a year hidden by the language filter leaves no gap above the first. */
+  .post-group:not([hidden]) ~ .post-group {
+    margin-top: 2.5rem;
+  }
+
+  .year {
+    line-height: 1.3;
+    margin-bottom: 0.5rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .year > span {
+    opacity: 0.5;
+  }
+
+  /* From here the page margin holds the number next to the language tag, which
+     takes the first 2.5rem left of the titles. */
+  @media (min-width: 1024px) {
+    .year {
+      position: absolute;
+      inset-block: 0;
+      right: calc(100% + 3.5rem);
+      margin: 0;
+      /* `.post-link`: its margin and padding, plus 1px of its taller line, so
+         both baselines agree. */
+      padding-top: 9px;
+    }
+
+    .year > span {
+      display: block;
+      position: sticky;
+      top: 2rem;
+    }
+  }
+
+  /* Doubled class: outranks `.prose ul` and `.prose ul > li::before`. */
+  .post-list.post-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .post-list.post-list > li {
+    margin: 0;
+    padding: 0;
+  }
+
+  .post-list.post-list > li::before {
+    content: none;
+  }
+
+  .post-link {
+    margin-top: 4px;
+    margin-bottom: 20px;
+    padding-block: 4px;
+  }
+</style>
+
+<script>
+  // "Only {LANG}" filter: hides posts whose content language differs from the
+  // site locale. SearchSubNav owns the value and dispatches it in the change
+  // event; the list renders from that payload, not from storage, which may have
+  // refused the write. Storage only seeds the first render, in case this script
+  // runs after the sub-nav's initial event. A year left without posts
+  // disappears with its number, and an empty result shows the empty state.
+  function applyOnlyLanguage(enabled: boolean) {
+    document.querySelectorAll<HTMLElement>('[data-post-list]').forEach((list) => {
+      const locale = list.getAttribute('data-locale') || 'en'
+      let visible = 0
+      list.querySelectorAll<HTMLElement>('[data-post-group]').forEach((group) => {
+        let groupVisible = 0
+        group.querySelectorAll<HTMLElement>('[data-post-lang]').forEach((item) => {
+          item.hidden = enabled && item.getAttribute('data-post-lang') !== locale
+          if (!item.hidden) groupVisible++
+        })
+        group.hidden = groupVisible === 0
+        visible += groupVisible
+      })
+      const empty = list.querySelector<HTMLElement>('[data-post-empty]')
+      if (empty) empty.hidden = visible > 0
+    })
+  }
+
+  applyOnlyLanguage(
+    (() => {
+      try {
+        return localStorage.getItem('teslak-only-language') === 'true'
+      } catch {
+        return false
+      }
+    })(),
+  )
+  document.documentElement.addEventListener('teslak-only-language-change', (event) => {
+    applyOnlyLanguage((event as CustomEvent<boolean>).detail === true)
+  })
+</script>
