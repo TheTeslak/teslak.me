@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400">
+  <title>Three intersecting waves on a dotted grid</title>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse" y="8">
+      <circle cx="12" cy="12" r="1.6" fill="#999"/>
+    </pattern>
+  </defs>
+  <rect x="24" y="8" width="912" height="384" fill="url(#grid)" opacity=".55"/>
+  <g fill="none" stroke="#181818" stroke-linecap="round">
+    <path d="M48 200H912" opacity=".3" stroke-width="2"/>
+    <path d="M48 200C192 200 192 344 336 344S480 56 624 56 768 200 912 200" stroke-width="4" stroke-dasharray="10 12"/>
+    <path d="M48 200C192 200 192 116 336 116S480 284 624 284 768 200 912 200" stroke-width="3"/>
+    <path d="M48 200C192 200 192 56 336 56S480 344 624 344 768 200 912 200" stroke-width="7"/>
+    <g fill="#fff" stroke-width="4">
+      <circle cx="336" cy="56" r="10"/>
+      <circle cx="624" cy="344" r="10"/>
+    </g>
+    <circle cx="480" cy="200" r="12" fill="#181818"/>
+  </g>
+</svg>

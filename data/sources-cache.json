@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "urls": {
+    "https://example.com": {
+      "title": "Example Domain",
+      "fetchedAt": "1970-01-01T00:00:00.000Z"
+    },
+    "https://icones.js.org": {
+      "title": "Icônes — Icon Explorer",
+      "fetchedAt": "1970-01-01T00:00:00.000Z"
+    },
+    "https://youtu.be/dQw4w9WgXcQ": {
+      "title": "YouTube",
+      "fetchedAt": "1970-01-01T00:00:00.000Z"
+    },
+    "https://en.wikipedia.org/wiki/Representational_state_transfer": {
+      "title": "REST — Wikipedia",
+      "fetchedAt": "1970-01-01T00:00:00.000Z"
+    }
+  },
+  "articles": {
+    "src/content/articles/en/template.md": {
+      "hash": "b71b04d9c38c9468cbb93136b1edbbdcdf332ccdba992c1ba308249d2dc94131",
+      "urls": [
+        "https://example.com",
+        "https://icones.js.org",
+        "https://en.wikipedia.org/wiki/Representational_state_transfer"
+      ],
+      "generatedAt": "2026-12-24T02:23:32.249Z"
+    }
+  }
+}
