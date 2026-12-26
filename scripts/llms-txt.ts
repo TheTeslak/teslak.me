@@ -11,6 +11,7 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { loadSite } from '../src/content-model/from-fs.ts'
 import { getFeedName, localeConfig, supportedLocales } from '../src/locales/config.ts'
+import { telegramChannel } from '../src/utils/contacts.ts'
 import { siteOrigin } from '../src/utils/site.ts'
 
 // List each publication once, using the English site as the entry point.
@@ -43,11 +44,11 @@ export function buildLlmsTxt(
     '',
     "> hi, i'm teslak. building cross-disciplinary depth, learning something new every day. following an academic approach and a scientific worldview.",
     '',
-    "most of my career has been in ux design and product development. i worked on a fintech crm, at a product design studio, and at ai startups. i shipped projects for major corporations and agencies. over the years, i've built hundreds of digital products.",
+    "most of my career has been in ux design and product development. worked on a fintech crm, at a product design studio, and at ai startups. shipped projects for major corporations and agencies. over the years, i've built hundreds of digital products.",
     '',
-    "my first real dive into neural networks began with an article about artbreeder. i used gpt, including russian adaptations, even before chatgpt launched. i shared openai's chatgpt announcement on telegram the very day it came out, november 30, 2022.",
+    `my first real dive into neural networks began with an article about artbreeder. i was already using gpt when openai announced chatgpt on november 30, 2022. [shared the news](${telegramChannel.url}/2929) on my telegram channel [${telegramChannel.name}](${telegramChannel.url}) that same day. i regularly share news and my thoughts there, often as stories unfold.`,
     '',
-    "in early 2024, i joined an rpa startup building a semi-local assistant that controls a computer. since 2025, i've been building ai agents for various companies.",
+    "in early 2024, i joined an rpa startup building a semi-local assistant that controls a computer. since 2025, i've been building ai agents for various companies, from individual assistants to coordinated swarms. in 2026, i started building startups as a solo founder.",
     '',
     "i'm into research, working with data, and learning across disciplines. i have a soft spot for bioinformatics. i write my own texts.",
     '',

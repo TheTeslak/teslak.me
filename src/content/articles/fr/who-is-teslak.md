@@ -37,7 +37,7 @@ La sortie de [Midjourney](https://t.me/TesNot/314) en 2022 m’a beaucoup mar
 
 J’utilisais GPT avant même la sortie de ChatGPT ([l’apogée de cette étape](https://t.me/Tes404/1058) + un post juste avant), y compris des [adaptations russes](https://t.me/Tes404/599), et j’ai [écrit](https://t.me/Tes404/2929) sur l’arrivée de 3.5 le jour même de son lancement
 
-J’ai développé des agents avec LangGraph, LlamaIndex et n8n, et automatisé certaines tâches de navigation avec [Harpa](https://harpa.ai/). À la sortie d’OpenClaw, j’y ai basculé la majeure partie de mes pipelines, en analysant son architecture et son évolution. Maintenant sur Hermes. Je garde un œil sur les devtools et l’évolution des harnesses
+J’ai développé des agents avec LangGraph, LlamaIndex et n8n, et automatisé certaines tâches de navigation avec [Harpa](https://harpa.ai/). À la sortie d’OpenClaw, j’y ai basculé la majeure partie de mes pipelines, en analysant son architecture et son évolution. Maintenant sur Hermes. Je développe des agents d’IA et j’expérimente avec des architectures en essaim et l’orchestration d’agents. Je garde un œil sur les devtools et l’évolution des harnesses
 
 En expérimentant avec des modèles locaux, je reste sceptique envers tout ce qui est sous [au moins]{.muted} 27B
 

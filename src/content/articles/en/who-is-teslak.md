@@ -27,7 +27,7 @@ More details in the toggle below
 
 ::: spoiler Teslak and AI
 
-⚙️ In early 2024, joined an RPA startup building a semi-local assistant that controls a computer, like [Claude computer use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool). Since 2025, been building AI agents for various companies
+⚙️ In early 2024, joined an RPA startup building a semi-local assistant that controls a computer, like [Claude computer use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool). Since 2025, I’ve been building AI agents for various companies
 
 Not an ML engineer, though I’ve done basic model training (OCR CNN, fine-tuned Qwen). Mostly adapt others’ work for practical use
 
@@ -37,7 +37,7 @@ First real dive into AI began with an article [about Artbreeder](https://www.t
 
 Used GPT even before ChatGPT launched ([peak of that era](https://t.me/Tes404/1058) + the post right before it), including [Russian adaptations](https://t.me/Tes404/599), and [wrote](https://t.me/Tes404/2929) about the release of GPT-3.5 on the very day it came out
 
-Built agents using LangGraph, LlamaIndex, and n8n, automating some browser tasks with [Harpa](https://harpa.ai/). When OpenClaw dropped, moved most of my pipeline over, dissecting its architecture and how it evolved. Now on Hermes. Keeping an eye on devtools and the evolution of harnesses
+Built agents using LangGraph, LlamaIndex, and n8n, automating some browser tasks with [Harpa](https://harpa.ai/). When OpenClaw dropped, moved most of my pipeline over, dissecting its architecture and how it evolved. Now on Hermes. Building AI agents and experimenting with swarm architectures and agent orchestration. Keeping an eye on devtools and the evolution of harnesses
 
 Experimenting with local LLMs, I’m skeptical of anything that isn’t [at least]{.muted} 27B
 

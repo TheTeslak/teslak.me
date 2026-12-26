@@ -37,7 +37,7 @@ Das 2022 erschienene [Midjourney](https://t.me/TesNot/314) hat mich stark beeind
 
 GPT schon vor dem Start von ChatGPT genutzt ([damaliger Peak](https://t.me/Tes404/1058) + der Post direkt davor), inklusive [russischer Adaptionen](https://t.me/Tes404/599), und über den Release von 3.5 noch am selben Tag [geschrieben](https://t.me/Tes404/2929)
 
-Agenten mit LangGraph, LlamaIndex und n8n gebaut und einige Browser-Aufgaben mit [Harpa](https://harpa.ai/) automatisiert. Mit dem Release von OpenClaw den Großteil meiner Pipeline dorthin verlagert und dessen Architektur und Wandel analysiert. Jetzt auf Hermes. Verfolge Devtools und die Evolution von Harnesses
+Agenten mit LangGraph, LlamaIndex und n8n gebaut und einige Browser-Aufgaben mit [Harpa](https://harpa.ai/) automatisiert. Mit dem Release von OpenClaw den Großteil meiner Pipeline dorthin verlagert und dessen Architektur und Wandel analysiert. Jetzt auf Hermes. Entwickle KI-Agenten und experimentiere mit Schwarmarchitekturen und der Orchestrierung von Agenten. Verfolge Devtools und die Evolution von Harnesses
 
 Beim Experimentieren mit lokalen Modellen bin ich skeptisch gegenüber allem, was unter [mindestens]{.muted} 27B liegt
 
