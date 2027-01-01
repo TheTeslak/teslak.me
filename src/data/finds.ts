@@ -18,6 +18,13 @@ export interface FindItem {
 
 export const finds: FindItem[] = [
   {
+    id: 'putting-ideas-into-words',
+    url: 'https://paulgraham.com/words.html',
+    title: 'Putting Ideas into Words',
+    desc: 'Writing reveals how little you actually understand a subject and helps you develop new ideas in the process',
+    date: '2027-01-01',
+  },
+  {
     id: 'geoguessr',
     url: 'https://www.geoguessr.com/',
     title: 'GeoGuessr',
