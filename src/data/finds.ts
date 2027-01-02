@@ -18,6 +18,20 @@ export interface FindItem {
 
 export const finds: FindItem[] = [
   {
+    id: 'hinoki',
+    url: 'https://hinoki.security/',
+    title: 'Hinoki',
+    desc: 'A specialized AI model for offensive cybersecurity and penetration testing',
+    date: '2027-01-02',
+  },
+  {
+    id: 'cloudflare-security-audit-skill',
+    url: 'https://github.com/cloudflare/security-audit-skill',
+    title: 'Cloudflare Security Audit Skill',
+    desc: 'Multi-agent codebase reviews with independently checked findings and remediation recommendations',
+    date: '2027-01-02',
+  },
+  {
     id: 'putting-ideas-into-words',
     url: 'https://paulgraham.com/words.html',
     title: 'Putting Ideas into Words',
